@@ -1341,7 +1341,7 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;stT+=dt;
   if(state==='menu'){C.lightOn=R()<.97?C.lightOn:!C.lightOn;flick=R()<.05?.5:1;pl.a=Math.sin(t*.3)*.08;C.a=Math.PI+Math.sin(t*.5)*.35;render(t);}
   else if(state==='intro'){if(stT>INTRO[introStage])nextIntro();g.fillStyle='#000';g.fillRect(0,0,W,H);}
-  else if(state==='play'){update(dt);if(state==='play')render(t);}
+  else if(state==='play'){applyMouse(dt);update(dt);if(state==='play')render(t);}
   else if(state==='paused'){render(t);}
   else if(state==='trans'){transT+=dt;if(transT>5.5){startBase();state='play';}else render(t);}
   else if(state==='dawn'){transT+=dt;if(R()<.02)SFX.bird();if(transT>6.5){startMorning();state='play';}}
@@ -1352,7 +1352,8 @@ function frame(now){
 }
 function nextIntro(){introStage++;stT=0;SFX.stat(.3);if(introStage>=INTRO.length)startGame('flat');}
 function startGame(lv){timers=[];SECRETS={};flatBonus=false;resetFQ();CHAT.forEach(m=>m.played=0);if(lv==='base')startBase();else startFlat();state='play';stT=0;lock();}
-function lock(){try{const r=game.requestPointerLock&&game.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+function lock(){mouseAcc=0;try{if(!game.requestPointerLock)return;let r;try{r=game.requestPointerLock({unadjustedMovement:true});}catch(_){r=null;}
+  if(r&&r.catch)r.catch(()=>{try{const r2=game.requestPointerLock();if(r2&&r2.catch)r2.catch(()=>{});}catch(_){}});else if(!r)game.requestPointerLock();}catch(e){}}
 
 // ------------------------------------------------------------- ВВОД
 addEventListener('keydown',e=>{K[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();
@@ -1372,7 +1373,12 @@ $('stage').addEventListener('mousedown',()=>{
   else if(state==='ending'&&endT>25)startGame('flat');
 });
 addEventListener('mouseup',()=>mouseDown=false);
-addEventListener('mousemove',e=>{if(state!=='play')return;if(document.pointerLockElement===game||mouseDown){pl.a+=e.movementX*.0026;}});
+// мышь: отбрасываем ложные скачки браузера, копим движение и плавно применяем в кадре
+const MOUSE_SENS=.0019;let mouseAcc=0;
+addEventListener('mousemove',e=>{if(state!=='play')return;if(document.pointerLockElement===game||mouseDown){const dx=e.movementX||0;
+  if(Math.abs(dx)>300)return; // глюк pointer lock (скачок на полэкрана) — игнор
+  mouseAcc=clamp(mouseAcc+clamp(dx,-120,120),-360,360);}});
+function applyMouse(dt){if(!mouseAcc)return;const k=Math.min(1,dt*28);const take=Math.abs(mouseAcc)<.5?mouseAcc:mouseAcc*k;mouseAcc-=take;pl.a+=take*MOUSE_SENS;}
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===game)hadLock=true;else if(state==='play'&&hadLock){state='paused';}});
 
 setupMenuScene();requestAnimationFrame(frame);
