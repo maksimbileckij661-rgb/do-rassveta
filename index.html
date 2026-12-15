@@ -1033,7 +1033,9 @@ function collUpdate(dt){
     if(gameH>=3&&!easDone){easDone=true;easT=0;C.next=T+9;return;}
     if(easT>=0)return;
     if(T>=C.next){// первый раз он спускается, только когда Алексей отошёл от лестницы (не «спавнится» рядом)
-      if(!C.entered&&Math.hypot(pl.x-1.5,pl.y-2.5)<4.5&&T<70)C.next=T+3;else{C.entered=true;startEnter();}}
+      // не появляется у игрока на глазах: ждёт, пока Алексей уйдёт из «Лестничной» и не будет смотреть на вход
+      const nearEntry=(pl.x<8&&pl.y<7)||Math.hypot(pl.x-1.5,pl.y-2.5)<4.5||(!pl.hidden&&los(1.5,2.5,pl.x,pl.y)&&Math.hypot(pl.x-1.5,pl.y-2.5)<7);
+      if(nearEntry&&(!C.entered?T<90:(C.post||0)<3)){C.next=T+3;C.post=(C.post||0)+1;}else{C.entered=true;C.post=0;startEnter();}}
     evT-=dt;if(evT<=0){evT=6+R()*9;const r=R();
       if(r<.28){const s0=R()<.5?-1:1;for(let i=0;i<6;i++)later(i*520,()=>SFX.above(s0*(1-i/3)));}
       else if(r<.42)SFX.knock();else if(r<.6){const l=L_UP[R()*L_UP.length|0];sub('(сверху, глухо) '+l,'coll');}
@@ -1492,7 +1494,7 @@ function frame(now){
   else if(state==='intro'){if(stT>INTRO[introStage])nextIntro();g.fillStyle='#000';g.fillRect(0,0,W,H);if(typeof G3!=='undefined'&&G3)G3.prewarm();}
   else if(state==='play'){applyMouse(dt);update(dt);if(state==='play')render(t);}
   else if(state==='paused'){render(t);}
-  else if(state==='trans'){transT+=dt;if(transT>5.5){startBase();state='play';}else render(t);}
+  else if(state==='trans'){transT+=dt;if(transT>5.5){startBase();state='play';}else{g.fillStyle='#000';g.fillRect(0,0,W,H);}}
   else if(state==='dawn'){transT+=dt;if(R()<.02)SFX.bird();if(transT>6.5){startMorning();state='play';}}
   else if(state==='scare'){scareT+=dt;if(scareT>1.7){state='dead';stT=0;}g.fillStyle='#000';g.fillRect(0,0,W,H);}
   else if(state==='dead'){g.fillStyle='#000';g.fillRect(0,0,W,H);}
@@ -1996,7 +1998,9 @@ function render3D(t){
   const shk=shake*.04;const eye=.55+bobA*.012*runK+idle*.002+(R()-.5)*shk;
   const tgE=elevSmooth(pl.x,pl.y);camElev=lerp(camElev,tgE,Math.min(1,dt*14));if(Math.abs(camElev-tgE)>.6)camElev=tgE;
   if(C.grab>0)pitch=lerp(pitch,.06,Math.min(1,dt*10));
-  cam.position.set(pl.x+(R()-.5)*shk,eye+camElev,pl.y+(R()-.5)*shk);if(pl.hidden)pitch=clamp(pitch,-.35,.35);
+  // в шкафу камера стоит у самой дверцы (снаружи стенки шкафа) и смотрит в комнату сквозь щели
+  let camX=pl.x,camZ=pl.y;if(pl.hidden){camX=pl.x+Math.cos(pl.hideA)*.53;camZ=pl.y+Math.sin(pl.hideA)*.53;}
+  cam.position.set(camX+(R()-.5)*shk,eye+camElev,camZ+(R()-.5)*shk);if(pl.hidden)pitch=clamp(pitch,-.35,.35);
   cam.rotation.set(pitch,-pl.a-Math.PI/2,bobB*.008*runK);
   // --- свет
   const dawn=level==='base'?clamp(gameH-5,0,1):0,morn=level==='flat'&&flatMode==='morning';const a=ambBase+dawn*.09+(state==='menu'?.01:0);
@@ -2074,7 +2078,7 @@ function renderCam(){camWanted--;const c=CAMS[camIdx];if(level!=='flat'){return;
 // заранее (во время заставки) готовим HD-текстуры понемногу за кадр — чтобы не было подвисания при входе в квартиру
 let warmQ=null;function prewarm(){if(!warmQ){warmQ=[];for(const k in TEX){const v=TEX[k];(Array.isArray(v)?v:[v]).forEach(t=>warmQ.push(t));}FLOORS.forEach(t=>warmQ.push(t));CEILS.forEach(t=>warmQ.push(t));for(const k in BTEX){warmQ.push(BTEX[k].f,BTEX[k].s,BTEX[k].t);}}
   const t0=performance.now();while(warmQ.length&&performance.now()-t0<10)t3(warmQ.shift());}
-return {render3D,prewarm,camCanvas,CAMS,setCam:i=>{camIdx=i;},wantCam:()=>{camWanted=2;},camIdx:()=>camIdx};
+return {render3D,prewarm,dbg:()=>({cv:!!(collG&&collG.visible),cx:collG?+collG.position.x.toFixed(2):0,cz:collG?+collG.position.z.toFixed(2):0,cam:[+cam.position.x.toFixed(2),+cam.position.z.toFixed(2)]}),camCanvas,CAMS,setCam:i=>{camIdx=i;},wantCam:()=>{camWanted=2;},camIdx:()=>camIdx};
 })();
 </script>
 
