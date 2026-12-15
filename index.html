@@ -99,7 +99,11 @@ function loadMap(name){level=name;MAP=LEVELS[name].map(r=>r.split(''));MW=MAP[0]
     else if(x>=17){FLO[i]=(y>=7&&y<=12&&(x<=18||x===23||x===24))?7:3;CEI[i]=1;}
     else if((x>=9&&y<=4)||y===6){FLO[i]=6;CEI[i]=2;}
     else if(x>=3&&x<=8&&y>=9&&y<=11){FLO[i]=5;CEI[i]=2;}
-    else{FLO[i]=1;CEI[i]=2;}}}
+    else{FLO[i]=1;CEI[i]=2;}}
+  computeEdges();}
+let EDGE=new Uint8Array(1);
+function computeEdges(){EDGE=new Uint8Array(MW*MH);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let e=0;if(solid(x-1,y))e|=1;if(solid(x+1,y))e|=2;if(solid(x,y-1))e|=4;if(solid(x,y+1))e|=8;
+  if(solid(x-1,y-1))e|=16;if(solid(x+1,y-1))e|=32;if(solid(x-1,y+1))e|=64;if(solid(x+1,y+1))e|=128;EDGE[y*MW+x]=e;}}
 
 // ------------------------------------------------------------- ТЕКСТУРЫ
 function mk(w,hh,draw,em){
@@ -215,6 +219,11 @@ TEX['V']=mk(64,64,x=>{x.fillStyle='#3a1c0c';x.fillRect(0,0,64,64);x.fillStyle='#
   x=>{x.fillStyle='#bfe0f0';for(const [a,b] of [[7,10],[12,10],[17,10],[23,9],[8,25],[14,26],[20,25]]){x.fillRect(a,b,3,6);x.fillRect(a-1,b,5,1);}x.fillStyle='#ffffff';x.fillRect(8,11,1,1);x.fillRect(18,26,1,1);x.fillRect(24,10,1,1);});
 TEX['T']=mk(64,64,x=>{wallpaper(x);x.fillStyle='#e4e0d2';x.fillRect(10,2,44,56);x.strokeStyle='#bcb8a8';x.strokeRect(14.5,6.5,35,22);x.strokeRect(14.5,32.5,35,22);x.fillStyle='#9a9a9a';x.fillRect(46,32,5,3);x.fillStyle='#3a6ab0';x.fillRect(26,12,12,12);x.fillStyle='#fff';x.fillRect(31,14,2,2);x.fillRect(30,17,4,5);});
 // полы/потолки
+// затенение стен у пола и потолка (ambient occlusion) + грязь у плинтуса
+(function aoWalls(){const done=new Set();const each=t=>{if(!t||done.has(t)||t.w!==64||t.h!==64)return;done.add(t);const d=t.d;
+  for(let y=0;y<64;y++){const k=y>50?1-Math.pow((y-50)/14,1.6)*.55:y<6?.72+y*.047:1;if(k===1)continue;for(let x=0;x<64;x++){const i=(y*64+x)<<2;if(d[i+3]!==255)continue;
+    const n=y>50?(1-((x*7+y*13)%5)*.03):1;d[i]=d[i]*k*n;d[i+1]=d[i+1]*k*n;d[i+2]=d[i+2]*k*n*.96;}}};
+  for(const k in TEX){const v=TEX[k];if(Array.isArray(v))v.forEach(each);else each(v);}})();
 const FLOORS=[
  mk(64,64,x=>{x.fillStyle='#393633';x.fillRect(0,0,64,64);specks(x,1400,35,80);stains(x,4,'rgba(10,8,6,.55)');x.fillStyle='#262422';x.fillRect(0,0,64,1);x.fillRect(0,0,1,64);crack(x,'#211f1d');}),
  mk(64,64,x=>{for(let r=0;r<8;r++){const off=(r%2)*16;for(let c=-1;c<3;c++){const v=SR();x.fillStyle=`rgb(${110+v*25|0},${72+v*15|0},${40+v*10|0})`;x.fillRect(c*32+off,r*8,32,8);x.fillStyle='#4a2c16';x.fillRect(c*32+off,r*8,1,8);}}
@@ -340,6 +349,7 @@ const HANDS=mkHands(false), HANDS_D=mkHands(true);
 const SW=W*2, SH=H*2, SPOT=new Float32Array(SW*SH);
 for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){const dx=(x-W)/(H*0.42),dy=(y-H)/(H*0.42);const r2=dx*dx+dy*dy;SPOT[y*SW+x]=Math.exp(-r2*1.6)*1.15+Math.max(0,0.16*(1-Math.sqrt(r2)/2.4));}
 const NZN=1<<16, NM=NZN-1, NZ=new Float32Array(NZN); for(let i=0;i<NZN;i++)NZ[i]=(R()-.5)*20;
+let lastA=0, lagX=0, handDip=0, fadeK=0, puffT=2, puffs=[], lastRT=0; const DUST=[]; const FLOATY={bat:1,shrimp:1,note:1,fuse:1,key:1};
 const zbuf=new Float32Array(W), rowD=new Float32Array(H), rowF=new Float32Array(H), rowL=new Float32Array(H);
 
 // ------------------------------------------------------------- СВЕТИЛЬНИКИ
@@ -398,7 +408,7 @@ function startBase(){loadMap('base');resetCommon();gameH=0;lights=0;ambBase=.022
   later(16000,()=>{if(level==='base'&&state==='play'){giveQuest('fuse');giveQuest('notes');sub('Если запитать щиток — подниму резервный сервер RPM. Игроки даже не заметят!','me',5);}});
   ambStart();
   later(38000,()=>{if(level==='base'&&state==='play'){sub('В ноябре мы с Виталей тут ролик снимали... После этого он пропал. Может, тут остались его вещи?','me',6);giveQuest('vit');}});}
-function startMorning(){loadMap('flat');flatMode='morning';resetCommon();lights=0;ambBase=.2;MAP[6][16]='.';pl.x=28.5;pl.y=6.3;pl.a=-Math.PI/2;pl.flash=false;C.state='away';
+function startMorning(){loadMap('flat');flatMode='morning';resetCommon();lights=0;ambBase=.2;MAP[6][16]='.';computeEdges();pl.x=28.5;pl.y=6.3;pl.a=-Math.PI/2;pl.flash=false;C.state='away';
   items=flatItems();objective='Поднимись по лестнице на 3 этаж, домой, и сядь за компьютер';
   addLamp(3.5,1.5,4.5,[1,.8,.55],'steady');addLamp(12.5,1.5,4.5,[1,.8,.55],'steady');addLamp(8.5,12.5,5,[1,.8,.55],'steady');addLamp(6.5,6.5,5,[1,.8,.55],'steady');
   for(const [lx,ly] of [[19.5,3.5],[26.5,3.5],[17.5,10],[23.5,10],[20.5,13.8]])addLamp(lx,ly,5.5,[.95,.85,.72],'steady');
@@ -473,11 +483,21 @@ const WALLF={N:['Дверь 46. Тётя Валя. Ей я тоже должен
  U:['Лестница наверх. К соседям.'],g:['«RPM ТОП». Я это писал в 2019-м. Не жалею.','«ЛЁХА ВЕРНИ ДОЛГ». Это не я писал.'],p:['Перила. Внизу — темнота пролёта.']};
 
 // ------------------------------------------------------------- АУДИО
-let AC=null, master, NB, ambG, tensG, ruVoice=null, curve=null;
+let AC=null, master, NB, ambG, tensG, ruVoice=null, curve=null, muf=null, revIn=null, bus=null, dreadG=null;
 function initAudio(){
   if(AC) return; AC=new (window.AudioContext||window.webkitAudioContext)();
-  master=AC.createGain();master.gain.value=.9;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);
+  master=AC.createGain();master.gain.value=.9;const comp=AC.createDynamicsCompressor();
+  // приглушение (в шкафу звук глухой) и эхо помещений
+  muf=AC.createBiquadFilter();muf.type='lowpass';muf.frequency.value=20000;muf.Q.value=.5;master.connect(muf);muf.connect(comp);comp.connect(AC.destination);
   NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+  const ir=AC.createBuffer(2,AC.sampleRate*2.6|0,AC.sampleRate);for(let c=0;c<2;c++){const b=ir.getChannelData(c);for(let i=0;i<b.length;i++){const tt=i/AC.sampleRate;b[i]=(R()*2-1)*Math.pow(1-tt/2.6,3.2)*(tt<.012?0:1)*(1+(tt<.09&&R()<.004?6:0));}}
+  const conv=AC.createConvolver();conv.buffer=ir;revIn=AC.createGain();revIn.gain.value=.3;const rlp=AC.createBiquadFilter();rlp.type='lowpass';rlp.frequency.value=3200;
+  const rhp=AC.createBiquadFilter();rhp.type='highpass';rhp.frequency.value=180;revIn.connect(rhp);rhp.connect(conv);conv.connect(rlp);const rw=AC.createGain();rw.gain.value=.7;rlp.connect(rw);rw.connect(muf);
+  bus=AC.createGain();bus.connect(master);bus.connect(revIn);
+  // нарастающий ужас ночи: диссонансный «струнный» слой
+  dreadG=AC.createGain();dreadG.gain.value=0;const dbp=AC.createBiquadFilter();dbp.type='bandpass';dbp.frequency.value=700;dbp.Q.value=.8;dbp.connect(dreadG);dreadG.connect(bus);
+  for(const [f,ty] of [[233.1,'sawtooth'],[246.9,'sawtooth'],[349.2,'triangle'],[116.5,'triangle']]){const o=AC.createOscillator();o.type=ty;o.frequency.value=f;const vib=AC.createOscillator();vib.frequency.value=.13+R()*.2;const vg=AC.createGain();vg.gain.value=f*.006;vib.connect(vg);vg.connect(o.frequency);vib.start();
+    const og=AC.createGain();og.gain.value=.25;const tr=AC.createOscillator();tr.frequency.value=.05+R()*.08;const tg=AC.createGain();tg.gain.value=.22;tr.connect(tg);tg.connect(og.gain);tr.start();o.connect(og);og.connect(dbp);o.start();}
   curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;curve[i]=Math.tanh(x*7);}
   const wn=AC.createBufferSource();wn.buffer=NB;wn.loop=true;const wf=AC.createBiquadFilter();wf.type='lowpass';wf.frequency.value=420;const wg=AC.createGain();wg.gain.value=.05;
   const lfo=AC.createOscillator();lfo.frequency.value=.08;const lg=AC.createGain();lg.gain.value=260;lfo.connect(lg);lg.connect(wf.frequency);lfo.start();wn.connect(wf);wf.connect(wg);wg.connect(master);wn.start();
@@ -487,7 +507,7 @@ function initAudio(){
   tensG=AC.createGain();tensG.gain.value=0;const tl=AC.createBiquadFilter();tl.type='lowpass';tl.frequency.value=600;tl.connect(tensG);tensG.connect(master);
   for(const f of [61.7,92.5,98]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(tl);o.start();}
 }
-function outN(pan){if(pan===undefined||!AC.createStereoPanner)return master;const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);return p;}
+function outN(pan){if(pan===undefined||!AC.createStereoPanner)return bus||master;const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);if(revIn)p.connect(revIn);return p;}
 function env(gn,t,a,dur,peak){gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+a);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);}
 function sNoise(o){if(!AC)return;const t=AC.currentTime+(o.when||0);const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+o.dur);f.Q.value=o.q||1;
   const gn=AC.createGain();env(gn,t,o.att||.005,o.dur,o.gain||.2);s.connect(f);f.connect(gn);gn.connect(outN(o.pan));s.start(t,R()*1.5);s.stop(t+o.dur+.05);}
@@ -511,6 +531,8 @@ const SFX={
   phantom(pan){for(let i=0;i<4;i++)sNoise({dur:.12,f:150,type:'lowpass',gain:.12,pan,when:i*.62});},
   zap(pan){sNoise({dur:.12,f:4000,type:'highpass',gain:.06,pan});sTone({f:100,dur:.15,gain:.04,type:'square',lp:2000,pan});},
   gust(){sNoise({dur:3.5,f:300,f2:800,q:1.2,gain:.07,att:1.4});sNoise({dur:3,f:1800,f2:1200,q:6,gain:.012,att:1.2});},
+  swell(){sNoise({dur:5,f:200,f2:3500,q:1.5,gain:.05,att:4.6});sTone({f:110,f2:104,dur:5,gain:.03,type:'sawtooth',lp:500,att:4.5});sTone({f:155.6,f2:147,dur:5,gain:.02,type:'sawtooth',lp:700,att:4.5});},
+  flash(on){sNoise({dur:.02,f:3800,q:3,gain:.14});sNoise({dur:.025,f:on?2600:2000,q:3,gain:.1,when:.06});sTone({f:on?1900:1400,dur:.03,gain:.015,type:'square',lp:5000,when:.06});},
   tick(hi){sNoise({dur:.015,f:hi?3400:2600,q:8,gain:.035});},
   knockpipe(pan){for(let i=0;i<3;i++)sTone({f:420,dur:.25,gain:.025,type:'square',lp:1600,pan,when:i*.18+R()*.05});},
   cstep(d,pan,muf){const v=clamp(1.1/(1+d*d*.07),.0,1);if(v<.01)return;sTone({f:62,f2:38,dur:.2,gain:v*.75,pan});sNoise({dur:.14,f:muf?160:420,type:'lowpass',gain:v*.45,pan});},
@@ -560,7 +582,7 @@ const SFX={
 let EMIT=[], ambT=3, tickT=0, tickHi=false, pantT=0;
 function emitter(x,y,r,max,build,cond){if(!AC)return;const g=AC.createGain();g.gain.value=0;const p=AC.createStereoPanner?AC.createStereoPanner():null;if(p){g.connect(p);p.connect(master);}else g.connect(master);
   const nodes=build(g);nodes.forEach(n=>n.start&&n.start());EMIT.push({x,y,r,max,g,p,nodes,cond});}
-function ambStop(){for(const e of EMIT){try{e.g.gain.setTargetAtTime(0,AC.currentTime,.05);}catch(_){}const ns=e.nodes;setTimeout(()=>ns.forEach(n=>{try{n.stop&&n.stop();n.disconnect();}catch(_){}}),400);}EMIT=[];}
+function ambStop(){if(muf){muf.frequency.setTargetAtTime(20000,AC.currentTime,.05);dreadG.gain.setTargetAtTime(0,AC.currentTime,.3);}for(const e of EMIT){try{e.g.gain.setTargetAtTime(0,AC.currentTime,.05);}catch(_){}const ns=e.nodes;setTimeout(()=>ns.forEach(n=>{try{n.stop&&n.stop();n.disconnect();}catch(_){}}),400);}EMIT=[];}
 function nOsc(type,f,dest,gain=1,lp){const o=AC.createOscillator();o.type=type;o.frequency.value=f;const gg=AC.createGain();gg.gain.value=gain;if(lp){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);fl.connect(gg);}else o.connect(gg);gg.connect(dest);return o;}
 function nNoise(type,f,q,dest,gain=1){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const gg=AC.createGain();gg.gain.value=gain;s.connect(fl);fl.connect(gg);gg.connect(dest);return s;}
 function nLfo(rate,depth,param){const o=AC.createOscillator();o.frequency.value=rate;const gg=AC.createGain();gg.gain.value=depth;o.connect(gg);gg.connect(param);return o;}
@@ -581,13 +603,17 @@ function ambStart(){if(!AC)return;ambStop();
     emitter(23.5,10,4,.02,d=>[nOsc('sawtooth',50,d,.4,250)]);                                                                                                                // гудит лифтовая шахта
   }}
 function ambUpdate(dt){if(!AC)return;const now=AC.currentTime;
+  // эхо: подвал гулкий, подъезд звонкий, квартира сухая; в шкафу всё глухо
+  const stair=level==='flat'&&pl.x>=16.5;revIn.gain.setTargetAtTime(level==='base'?.5:stair?.42:.1,now,.4);
+  muf.frequency.setTargetAtTime(pl.hidden?(pl.holding?420:750):readNote!==null?2500:20000,now,.08);
+  dreadG.gain.setTargetAtTime(level==='base'?(.004+gameH*.0028+tension*.012)*(pl.hidden?1.6:1):0,now,1.5);
   for(const e of EMIT){const d=Math.hypot(e.x-pl.x,e.y-pl.y);let v=0;if(d<e.r&&(!e.cond||e.cond())){v=Math.pow(1-d/e.r,2)*e.max;if(!los(pl.x,pl.y,e.x,e.y))v*=.35;if(pl.hidden)v*=.6;}
     e.g.gain.setTargetAtTime(v,now,.25);if(e.p)e.p.pan.setTargetAtTime(clamp(panOf(e.x,e.y),-1,1)*.85,now,.1);}
   // случайные атмосферные звуки
   ambT-=dt;if(ambT<=0){ambT=4+R()*7;const pan=R()*2-1,r=R();
     if(level==='base'){
       if(r<.2)SFX.rats(pan);else if(r<.38)SFX.groan(pan);else if(r<.5)SFX.knockpipe(pan);else if(r<.6)SFX.creak(pan);else if(r<.7)SFX.zap(-.2);
-      else if(r<.8&&!inBase())SFX.phantom(pan);else if(r<.87&&Q.vit.on)SFX.vape(pan,.55);else SFX.gust();}
+      else if(r<.8&&!inBase())(R()<.5?SFX.phantom(pan):SFX.swell());else if(r<.87&&Q.vit.on)SFX.vape(pan,.55);else SFX.gust();}
     else if(level==='flat'){if(pl.x>=16.5){if(r<.4)SFX.gust();else if(r<.6)SFX.above(pan*.5);else if(r<.75)SFX.creak(pan*.4);}else if(r<.25)SFX.creak(pan*.3);}}
   // часы тикают в квартире
   if(level==='flat'&&pl.x<16.5){tickT-=dt;if(tickT<=0){tickT=1;tickHi=!tickHi;SFX.tick(tickHi);}}
@@ -748,7 +774,7 @@ function interactTarget(){
 function interact(){
   if(readNote!==null){readNote=null;return;}
   const t=interactTarget();if(!t)return;
-  if(t.type==='unhide'){pl.hidden=false;pl.x=pl.ret.x;pl.y=pl.ret.y;SFX.locker();emitNoise(pl.x,pl.y,2.2);return;}
+  if(t.type==='unhide'){fadeK=1.2;pl.hidden=false;pl.x=pl.ret.x;pl.y=pl.ret.y;SFX.locker();emitNoise(pl.x,pl.y,2.2);return;}
   if(t.type==='bat'){t.it.taken=true;pl.bat=Math.min(1,pl.bat+.5);SFX.pick();sub('Батарейка. Фонарь проживёт ещё немного.','me',2.5);}
   else if(t.type==='shrimp'){t.it.taken=true;pl.boost=3.5;SFX.shrimp();sub(['Креветочка! Силы появились!','Ммм, креветка. Ноги сами бегут!','Креветка — топливо чемпионов.'][R()*3|0],'me',2.5);}
   else if(t.type==='note'){t.it.taken=true;readNote=t.it.id;SFX.pick();if(level==='base'&&t.it.id<5)progQuest('notes');}
@@ -758,7 +784,7 @@ function interact(){
   else if(VIT_PICK[t.type]){t.it.taken=true;SFX.pick();sub(VIT_PICK[t.type],'me',5.5);if(t.type==='camera'){readNote=6;SFX.stat(.4);}progQuest('vit');
     if(Q.vit.prog===1)later(25000,()=>{if(level==='base'&&state==='play')notify('Виталя 📹','лёх');});}
   else if(t.type==='panel'){giveQuest('fuse');if(Q.fuse.prog>=3){MAP[t.y][t.x]='e';completeQuest('fuse');emitNoise(pl.x,pl.y,5);}else sub('Электрощиток. Не хватает предохранителей: '+Q.fuse.prog+'/3','me',3);}
-  else if(t.type==='kdoor'){if(hasKey){MAP[t.y][t.x]='.';SFX.door();sub('Кладовка открыта. Пахнет соленьями и... деньгами?','me',3.5);giveQuest('stash');}else{giveQuest('key');sub('Заперто. Нужен ключ от кладовки.','me',2.5);}}
+  else if(t.type==='kdoor'){if(hasKey){MAP[t.y][t.x]='.';computeEdges();SFX.door();sub('Кладовка открыта. Пахнет соленьями и... деньгами?','me',3.5);giveQuest('stash');}else{giveQuest('key');sub('Заперто. Нужен ключ от кладовки.','me',2.5);}}
   else if(t.type==='wall'){const l=(flatMode==='morning'&&WALLF[t.ch+'m'])||WALLF[t.ch];const k='w'+t.ch;flavorI[k]=(flavorI[k]||0);sub(l[flavorI[k]++%l.length],'me',3.5);}
   else if(t.type==='bath'){sub(flatMode==='morning'?'Сначала комп. Потом душ. Может быть.':'Ванная. Не время мыться, Лёша.','me',2.5);}
   else if(FLAVOR[t.type]){const l=FLAVOR[t.type];flavorI[t.type]=(flavorI[t.type]||0);sub(l[flavorI[t.type]++%l.length],'me',3.5);}
@@ -766,12 +792,12 @@ function interact(){
     if(flatMode==='morning'){state='ending';endT=0;document.exitPointerLock&&document.exitPointerLock();return;}
     if(F.ph===0){F.ph=1;F.t=0;SFX.boot(true);sub('Консоль RPM: онлайн 41. Всё стабильно. Можно и спать...','me',4);objective='...';}
     else sub(F.ph>=3?'Не до сервера сейчас!':'Онлайн 41. Игроки строят мэрию. А у меня — коллектор.','me',3);}
-  else if(t.type==='door'){if(F.ph<2){sub('Куда я пойду ночью? Сначала сервер.','me',2.5);return;}MAP[t.y][t.x]='.';SFX.door();sub('[дверь тихо открылась]','sfx',2);}
+  else if(t.type==='door'){if(F.ph<2){sub('Куда я пойду ночью? Сначала сервер.','me',2.5);return;}MAP[t.y][t.x]='.';computeEdges();SFX.door();sub('[дверь тихо открылась]','sfx',2);}
   else if(t.type==='bdoor'){if(flatMode==='morning'){sub('Нет уж. В подвал я больше ни ногой.','me',2.5);return;}if(F.ph<3){sub('Подвал... Пока рано.','me',2);return;}state='trans';transT=0;SFX.door();SFX.creak(0);if(window.speechSynthesis)speechSynthesis.cancel();}
   else if(t.type==='pc'){if(!Q.fuse.done){giveQuest('fuse');sub('Резервный сервер RPM. Нет питания — нужен рабочий щиток.','me',3);return;}
     if(pc.cd>T){sub('Сервер ещё перезагружается...','me',2);return;}pc.on=T+18;pc.cd=T+70;SFX.boot();emitNoise(pc.x,pc.y,99);if(C.state==='away')C.next=Math.min(C.next,T+7);
     sub('Резервный сервер RPM запущен. ...Зря. Это было ГРОМКО.','me',4);}
-  else if(t.type==='locker'){pl.hidden=true;pl.hideCell={x:t.x,y:t.y};pl.ret={x:Math.floor(pl.x)+.5,y:Math.floor(pl.y)+.5};pl.hideA=Math.atan2(pl.ret.y-(t.y+.5),pl.ret.x-(t.x+.5));pl.a=pl.hideA;pl.x=t.x+.5;pl.y=t.y+.5;pl.breath=Math.max(pl.breath,.3);SFX.locker();
+  else if(t.type==='locker'){fadeK=1.2;pl.hidden=true;pl.hideCell={x:t.x,y:t.y};pl.ret={x:Math.floor(pl.x)+.5,y:Math.floor(pl.y)+.5};pl.hideA=Math.atan2(pl.ret.y-(t.y+.5),pl.ret.x-(t.x+.5));pl.a=pl.hideA;pl.x=t.x+.5;pl.y=t.y+.5;pl.breath=Math.max(pl.breath,.3);SFX.locker();
     // ловит, только если реально смотрел на тебя в момент, когда ты залез
     const sawIt=inBase()&&T-C.lastSeenT<.5&&Math.hypot(C.x-pl.ret.x,C.y-pl.ret.y)<7&&los(C.x,C.y,pl.ret.x,pl.ret.y)&&Math.abs(angDiff(Math.atan2(pl.ret.y-C.y,pl.ret.x-C.x),C.a))<1.1;
     if(sawIt)later(400,()=>goLocker('Я видел, куда ты залез.'));else{C.lastSeen=null;C.notice=0;emitNoise(pl.ret.x,pl.ret.y,1.8);}}
@@ -839,11 +865,15 @@ function render(t){
   computeGrid(t);
   const px=pl.x,py=pl.y,dX=Math.cos(pl.a),dY=Math.sin(pl.a),pX=-dY*TANF,pY=dX*TANF;
   const bobY=pl.moving?Math.sin(pl.bob)*(pl.running?3.2:1.8):0, bobX=pl.moving?Math.cos(pl.bob*.5)*(pl.running?4:2):0;
+  const rdt=clamp(t-lastRT,0,.05);lastRT=t;
+  // фонарь и руки запаздывают за поворотом головы; лёгкое дыхание в покое; «нырок» рук при щелчке фонаря
+  const da=angDiff(pl.a,lastA);lastA=pl.a;lagX=clamp(lerp(lagX,-da*380,.16),-34,34);handDip=Math.max(0,handDip-rdt*4);
+  const idle=pl.moving||pl.hidden?0:Math.sin(t*1.7)*.9;const dip=Math.sin(Math.min(1,handDip)*Math.PI)*10;
   const shk=shake*6;const hor=Math.round(H/2+bobY+(R()-.5)*shk);
   const dawn=level==='base'?clamp(gameH-5,0,1):0;const amb=ambBase+dawn*.09+(state==='menu'?.01:0);const morn=level==='flat'&&flatMode==='morning';
   const aR=amb*(morn?1.15:.75+dawn*.6),aG=amb*(morn?.98:.85+dawn*.2),aB=amb*(morn?.85:1.15-dawn*.3);
   const fI=(pl.flash&&!pl.hidden?1.45*flick*(.55+.45*Math.min(1,pl.bat*3)):pl.flash&&pl.hidden?.75*flick:0);
-  const scx=Math.round(W/2+bobX*1.5+(R()-.5)*shk),scy=Math.round(H/2+bobY*1.4);
+  const scx=Math.round(W/2+bobX*1.5+lagX+(R()-.5)*shk),scy=Math.round(H/2+bobY*1.4+idle*1.5+dip*.6);
   const red=1+tension*.25+(C.state==='chase'||C.state==='stalk'?.15:0);
   const LI=lights*.95;const inStair=level==='flat'&&px>=16.5;
   for(let y=0;y<H;y++){const rd=y>hor?(.5*P)/(y-hor):y<hor?(.5*P)/(hor-y):1e4;rowD[y]=rd;rowF[y]=fI/(1+rd*rd*.09);rowL[y]=LI/(1+rd*rd*.012);}
@@ -866,16 +896,21 @@ function render(t){
         if(td[ti+3]===128){r=td[ti]*.95;gg=td[ti+1]*.95;b=td[ti+2]*.95;}
         else{f=sp*wf;r=td[ti]*(aR+f+clr+wl)*sh*red;gg=td[ti+1]*(aG+f*.9+clg+wl*.92)*sh;b=td[ti+2]*(aB+f*.72+clb+wl*.8)*sh;}}
       else{const dd=rowD[y];const fx=px+dd*rdx,fy=py+dd*rdy;const fxf=Math.floor(fx),fyf=Math.floor(fy);const tx2=((fx-fxf)*64)|0,ty2=((fy-fyf)*64)|0;ti=(ty2*64+tx2)<<2;
-        let ci=0;if(fxf>=0&&fyf>=0&&fxf<MW&&fyf<MH)ci=(y>hor?FLO:CEI)[fyf*MW+fxf];const T2=(y>hor?FLOORS:CEILS)[ci].d;
+        let ci=0,ao=1;if(fxf>=0&&fyf>=0&&fxf<MW&&fyf<MH){const cc=fyf*MW+fxf;ci=(y>hor?FLO:CEI)[cc];const e=EDGE[cc];
+          if(e){const ux=fx-fxf,uy=fy-fyf;let dm=1;if(e&1)dm=ux;if(e&2&&1-ux<dm)dm=1-ux;if(e&4&&uy<dm)dm=uy;if(e&8&&1-uy<dm)dm=1-uy;
+            if(e&16){const q=Math.max(ux,uy);if(q<dm)dm=q;}if(e&32){const q=Math.max(1-ux,uy);if(q<dm)dm=q;}if(e&64){const q=Math.max(ux,1-uy);if(q<dm)dm=q;}if(e&128){const q=Math.max(1-ux,1-uy);if(q<dm)dm=q;}
+            if(dm<.32)ao=.45+dm*1.72;}}
+        const T2=(y>hor?FLOORS:CEILS)[ci].d;
         const g2=Math.floor(fy*GR)*GW+Math.floor(fx*GR);const ok2=g2>=0&&g2<GN;f=sp*rowF[y];const rl2=rowL[y];
-        r=T2[ti]*(aR+f+(ok2?gR[g2]:0)+rl2)*red;gg=T2[ti+1]*(aG+f*.9+(ok2?gG[g2]:0)+rl2*.92);b=T2[ti+2]*(aB+f*.72+(ok2?gB[g2]:0)+rl2*.8);}
+        r=T2[ti]*(aR+f+(ok2?gR[g2]:0)+rl2)*red*ao;gg=T2[ti+1]*(aG+f*.9+(ok2?gG[g2]:0)+rl2*.92)*ao;b=T2[ti+2]*(aB+f*.72+(ok2?gB[g2]:0)+rl2*.8)*ao;}
       const n=NZ[(idx+nOff)&NM];r+=n;gg+=n;b+=n;
       buf[idx]=0xff000000|((b<0?0:b>255?255:b|0)<<16)|((gg<0?0:gg>255?255:gg|0)<<8)|(r<0?0:r>255?255:r|0);
     }
   }
-  const spr=[];for(const it of items)if(!it.taken){const s=SIZE[it.k];spr.push({x:it.x,y:it.y,t:SPR[it.k],w:s[0],h:s[1],z:s[2]||0});}
+  const spr=[];for(const it of items)if(!it.taken){const s=SIZE[it.k];spr.push({x:it.x,y:it.y,t:SPR[it.k],w:s[0],h:s[1],z:(s[2]||0)+(FLOATY[it.k]?.03+Math.sin(t*2.4+it.x*5+it.y*3)*.025:0)});}
   if(level==='base')spr.push({x:pc.x,y:pc.y,t:pc.on>T?SPR.pcOn:SPR.pc,w:.75,h:.75,z:0});
-  if(inBase())spr.push({x:C.x,y:C.y,t:SPR.coll,w:.56,h:1.1,z:0,coll:true});
+  if(inBase()){const stp=C.state==='chase'?.85:.62,ph=C.stepAcc/stp*Math.PI;const mv=['patrol','investigate','chase','leave','toLocker','stalk'].includes(C.state);
+    spr.push({x:C.x,y:C.y,t:SPR.coll,w:.56*(mv?1+Math.sin(ph*2)*.015:1+Math.sin(t*1.3)*.008),h:1.1,z:mv?Math.abs(Math.sin(ph))*.035:Math.sin(t*1.3)*.004,coll:true});}
   const invDet=1/(pX*dY-dX*pY);
   for(const s of spr){const sx=s.x-px,sy=s.y-py;s.tx=invDet*(dY*sx-dX*sy);s.ty=invDet*(-pY*sx+pX*sy);}
   spr.sort((a,b)=>b.ty-a.ty);
@@ -888,6 +923,18 @@ function render(t){
         const idx=y*W+x;const n=NZ[(idx+nOff)&NM];r+=n;gg+=n;b+=n;buf[idx]=0xff000000|((b<0?0:b>255?255:b|0)<<16)|((gg<0?0:gg>255?255:gg|0)<<8)|(r<0?0:r>255?255:r|0);}}
     if(s.coll)s.scr=scr;
   }
+  // пыль, висящая в воздухе: видна только в луче фонаря или под лампами
+  if(!DUST.length)for(let i=0;i<140;i++)DUST.push({x:0,y:0,z:0,s:R()*6.28,b:.5+R()*.8,dead:true});
+  const dustK=level==='base'?1:level==='flat'&&px>=16.5?.7:.35;
+  for(const p of DUST){
+    if(p.dead||Math.hypot(p.x-px,p.y-py)>3.4){let k=0;do{const a=R()*6.28,r=.4+R()*3;p.x=px+Math.cos(a)*r;p.y=py+Math.sin(a)*r;k++;}while(solid(p.x,p.y)&&k<8);p.z=(R()-.5)*.9;p.dead=false;}
+    p.s+=rdt*.4;p.x+=Math.sin(p.s*1.3)*rdt*.05;p.y+=Math.cos(p.s)*rdt*.05;p.z+=Math.sin(p.s*.7)*rdt*.02-rdt*.006;if(p.z<-.48)p.z=.45;
+    const sx=p.x-px,sy=p.y-py,tx=invDet*(dY*sx-dX*sy),ty=invDet*(-pY*sx+pX*sy);if(ty<.25)continue;
+    const X=(W/2*(1+tx/ty))|0,Y=(hor-p.z*P/ty)|0;if(X<0||X>=W||Y<0||Y>=H||ty>=zbuf[X])continue;
+    const gi=Math.floor(p.y*GR)*GW+Math.floor(p.x*GR);const lamp=gi>=0&&gi<GN?gR[gi]+gG[gi]:0;
+    const v=(SPOT[(Y-scy+H)*SW+(X-scx+W)]*fI/(1+ty*ty*.09)*70+lamp*14+LI*6)*p.b*dustK*(.6+.4*Math.sin(p.s*3));if(v<4)continue;
+    const put=(ix,iy,vv)=>{if(ix<0||ix>=W||iy<0||iy>=H)return;const i=iy*W+ix,c=buf[i];const r=Math.min(255,(c&255)+vv),gg=Math.min(255,((c>>8)&255)+vv*.96),bb=Math.min(255,((c>>16)&255)+vv*.85);buf[i]=0xff000000|(bb<<16)|(gg<<8)|r;};
+    put(X,Y,v);if(ty<1.3){put(X+1,Y,v*.6);put(X,Y+1,v*.6);}}
   g.putImageData(IMG,0,0);
   const cs=spr.find(s=>s.coll);
   if(cs&&C.lightOn&&cs.ty>.15){const fxp=Math.round(clamp(cs.scr+.06*P/cs.ty,0,W-1));
@@ -896,13 +943,22 @@ function render(t){
       g.save();g.globalCompositeOperation='lighter';const rr=20+90*k;const gr=g.createRadialGradient(fxp,fy,0,fxp,fy,rr);gr.addColorStop(0,`rgba(255,250,225,${.95*k})`);gr.addColorStop(.25,`rgba(255,235,190,${.45*k})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(fxp-rr,fy-rr,rr*2,rr*2);
       g.fillStyle=`rgba(200,220,255,${.35*k})`;g.fillRect(0,fy-1,W,2);g.restore();}}
   if(pl.hidden){g.fillStyle='#000';for(let y=0;y<H;y+=15){g.fillRect(0,y,W,8);}g.fillRect(0,0,60,H);g.fillRect(W-60,0,60,H);g.fillStyle='rgba(0,0,0,.15)';g.fillRect(60,0,W-120,H);}
-  else if(state==='play'&&(pl.flash||lights<.5)&&!morn){const l=Math.max(lights*.9,pl.flash?.55*flick+.1:.08);g.save();g.translate(bobX*1.3,Math.abs(bobY)*1.5+6);g.drawImage(HANDS,0,0);g.globalAlpha=clamp(1-l,0,1);g.drawImage(HANDS_D,0,0);g.restore();
-    if(pl.flash){g.save();g.globalCompositeOperation='lighter';const lx=264+bobX*1.3,ly=148+Math.abs(bobY)*1.5+6;const gr=g.createRadialGradient(lx,ly,0,lx,ly,10);gr.addColorStop(0,`rgba(255,245,210,${.8*flick})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(lx-10,ly-10,20,20);g.restore();}}
+  else if(state==='play'&&(pl.flash||lights<.5)&&!morn){const l=Math.max(lights*.9,pl.flash?.55*flick+.1:.08);const hx=bobX*1.3+lagX*.55,hy=Math.abs(bobY)*1.5+6+idle+dip;g.save();g.translate(hx,hy);g.drawImage(HANDS,0,0);g.globalAlpha=clamp(1-l,0,1);g.drawImage(HANDS_D,0,0);g.restore();
+    if(pl.flash){g.save();g.globalCompositeOperation='lighter';const lx=264+hx,ly=148+hy;const gr=g.createRadialGradient(lx,ly,0,lx,ly,10);gr.addColorStop(0,`rgba(255,245,210,${.8*flick})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(lx-10,ly-10,20,20);g.restore();}}
+  // пар изо рта: в подвале и подъезде холодно (зима)
+  const cold=state==='play'&&!pl.hidden&&(level==='base'||(level==='flat'&&px>=16.5));
+  if(cold){puffT-=rdt;if(puffT<=0){puffT=pl.stam<.5||pl.running?1.1+R()*.3:2.8+R()*.8;puffs.push({a:0,x:(R()-.5)*14,big:pl.stam<.5?1.4:1});}}
+  if(puffs.length){g.save();g.globalCompositeOperation='screen';for(const p of puffs){p.a+=rdt/1.7;const k=p.a;const x=W/2+p.x+lagX*.4+k*8,y=H*.9-k*34+bobY,r=(6+k*34)*p.big;
+      const al=.13*Math.sin(Math.min(1,k*4)*Math.PI/2)*(1-k)*(pl.flash?1:.45)*(level==='base'?1:.8);const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(215,220,230,${al})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+    g.restore();puffs=puffs.filter(p=>p.a<1);}
+  // в погоне картинка двоится (VHS-призрак)
+  if(tension>.6||glitch>.3){g.save();g.globalCompositeOperation='screen';g.globalAlpha=clamp(.1+glitch*.2,0,.3);g.drawImage(game,3+((R()*3)|0),0);g.restore();}
   const gl=glitch+tension*.35+(R()<.01?.6:0);
   if(gl>.05){const n=1+(gl*6|0);for(let i=0;i<n;i++){const y=R()*H|0,hh=2+R()*10*gl|0,off=((R()-.5)*30*gl)|0;g.drawImage(game,0,y,W,hh,off,y,W,hh);}}
   const tb=(t*22)%(H+40)-20;g.fillStyle='rgba(255,255,255,.035)';g.fillRect(0,tb,W,5);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,tb+5,W,3);
   if(tension>0){g.fillStyle=`rgba(120,0,0,${tension*.12})`;g.fillRect(0,0,W,H);}
   if(pl.boost>0){g.fillStyle=`rgba(255,120,90,${.08*Math.min(1,pl.boost)})`;g.fillRect(0,0,W,H);}
+  if(fadeK>0){g.fillStyle=`rgba(0,0,0,${Math.min(1,fadeK)})`;g.fillRect(0,0,W,H);fadeK-=rdt*3.2;}
 }
 
 // ------------------------------------------------------------- HUD
@@ -1067,7 +1123,7 @@ function lock(){try{const r=game.requestPointerLock&&game.requestPointerLock();i
 // ------------------------------------------------------------- ВВОД
 addEventListener('keydown',e=>{K[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();
   if(state==='intro'&&(e.code==='Space'||e.code==='Enter'))nextIntro();
-  else if(state==='play'){if(e.code==='KeyE')interact();if(e.code==='KeyF'&&!pl.hidden&&readNote===null&&!(level==='flat'&&lights>.5)){if(pl.bat>0){pl.flash=!pl.flash;SFX.click();emitNoise(pl.x,pl.y,1);}}if(e.code==='Escape'&&readNote!==null)readNote=null;}
+  else if(state==='play'){if(e.code==='KeyE')interact();if(e.code==='KeyF'&&!pl.hidden&&readNote===null&&!(level==='flat'&&lights>.5)){if(pl.bat>0){pl.flash=!pl.flash;SFX.flash(pl.flash);handDip=1;emitNoise(pl.x,pl.y,1);}}if(e.code==='Escape'&&readNote!==null)readNote=null;}
   else if((state==='dead'||(state==='ending'&&endT>20))&&e.code==='KeyR'){startGame(state==='dead'?deathLevel:'flat');}
 });
 addEventListener('keyup',e=>{K[e.code]=false;});
