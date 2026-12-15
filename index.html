@@ -230,7 +230,8 @@ TEX['D']=mk(64,64,x=>{x.fillStyle='#2a1a10';x.fillRect(0,0,64,64);x.fillStyle='#
   x.strokeStyle='#3a140c';for(let yy=10;yy<60;yy+=10){x.beginPath();x.moveTo(6,yy);x.lineTo(58,yy+10);x.moveTo(58,yy);x.lineTo(6,yy+10);x.stroke();}
   x.fillStyle='#c9a24a';x.fillRect(26,8,12,6);x.fillStyle='#222';x.font='bold 6px Arial';x.fillText('47',28,13);x.fillStyle='#bbb';x.fillRect(48,34,6,3);x.fillStyle='#111';x.fillRect(31,18,2,2);});
 // --- подъезд панельки
-function podWall(x){x.fillStyle='#c9c5b4';x.fillRect(0,0,64,64);specks(x,500,175,210,64,64,[0,-2,-12]);x.fillStyle='#3d6a55';x.fillRect(0,30,64,34);specks(x,350,40,80,64,64,[0,34,18]);
+function podWall(x){x.fillStyle='#c9c5b4';x.fillRect(0,0,64,64);for(let i=0;i<380;i++){const v=175+SR()*35|0;x.fillStyle=`rgb(${v},${v-2},${v-12})`;x.fillRect(SR()*64|0,SR()*29|0,1,1);}
+  x.fillStyle='#3d6a55';x.fillRect(0,30,64,34);for(let i=0;i<300;i++){const v=40+SR()*40|0;x.fillStyle=`rgb(${v},${v+34},${v+18})`;x.fillRect(SR()*64|0,31+SR()*33|0,1,1);}
   x.fillStyle='#2a4a3c';x.fillRect(0,29,64,2);x.fillStyle='#8a8676';x.fillRect(0,61,64,3);stains(x,3,'rgba(60,50,30,.28)');x.fillStyle='rgba(30,40,30,.5)';x.fillRect(SR()*50|0,36+SR()*10|0,3,6);}
 TEX['G']=mk(64,64,podWall);
 TEX['g']=mk(64,64,x=>{podWall(x);x.font='bold 8px Arial';x.fillStyle='#2456ff';x.save();x.translate(6,22);x.rotate(-.1);x.fillText('RPM ТОП',0,0);x.restore();
@@ -1868,10 +1869,18 @@ let camWanted=0;
 // ---------- сборка мира
 let worldG=null,itemsG=null,boxG=null,sig='',lastItems=null,rackMats=[],pcG=null;
 // ---------- ВЫСОТЫ ПОДЪЕЗДА: площадка 3 эт. = 0, полуэтаж = −0.5, холл 1 эт. = −1, лестничный колодец = −2
-function elevAt(x,y){if(level!=='flat'||x<17)return 0;if(y>=13)return -.5;if(y>=7){if(x<19)return -.5*(y-7)/6;if(x>=23&&x<25)return -.5-.5*(13-y)/6;return -2;}return x>=23?-1:0;}
+// Подъезд: площадка 3 эт. = 0, межэтажная площадка = −1, холл 1 эт. = −2, дно колодца = −3.
+// Каждый пролёт — настоящий марш из 15 ступеней (проступь ~31 см, подъём ~17 см) посреди «коридора» пролёта.
+const ST_A=9.1,ST_B=10.9,ST_N=15;           // марш занимает y 9.1…10.9
+function elevAt(x,y){if(level!=='flat'||x<17)return 0;if(y>=13)return -1;
+  if(y>=7){if(x<19)return y<ST_A?0:y>ST_B?-1:-Math.ceil((y-ST_A)/(ST_B-ST_A)*ST_N-1e-6)/ST_N;
+    if(x>=23&&x<25)return y>ST_B?-1:y<ST_A?-2:-1-Math.ceil((ST_B-y)/(ST_B-ST_A)*ST_N-1e-6)/ST_N;return -3;}
+  return x>=23?-2:0;}
+// плавная высота для камеры (по ступеням идёшь без рывков)
+function elevSmooth(x,y){if(level!=='flat'||x<17||y<7||y>=13)return elevAt(x,y);const k=clamp((y-ST_A)/(ST_B-ST_A),0,1);if(x<19)return -k;if(x>=23&&x<25)return -2+k;return -3;}
 const stairCell=(x,y)=>level==='flat'&&y>=7&&y<13&&((x>=17&&x<19)||(x>=23&&x<25));
-function ceilAt(x,y){if(level!=='flat'||x<17)return 1;if(y>=13)return .5;if(y>=7){if(x>=23&&x<25)return .5;return 1;}return x>=23?0:1;}
-function cellFloor(x,y){return stairCell(x,y)?Math.min(elevAt(x+.5,y+.001),elevAt(x+.5,y+.999))-.05:elevAt(x+.5,y+.5);}
+function ceilAt(x,y){if(level!=='flat'||x<17)return 1;if(y>=7)return 1;return x>=23?-1:1;}
+function cellFloor(x,y){return stairCell(x,y)?Math.min(elevAt(x+.5,y+.001),elevAt(x+.5,y+.999)):elevAt(x+.5,y+.5);}
 // склейка множества мелких деталей в один меш на материал (быстро рисуется)
 function mbAdd(mb,mat,geo,x,y,z,rx=0,ry=0,rz=0){const m4=new T3.Matrix4().compose(new T3.Vector3(x,y,z),new T3.Quaternion().setFromEuler(new T3.Euler(rx,ry,rz)),new T3.Vector3(1,1,1));
   let g=geo.clone().applyMatrix4(m4);if(g.index)g=g.toNonIndexed();let a=mb.get(mat);if(!a){a=[];mb.set(mat,a);}a.push(g);}
@@ -1898,8 +1907,8 @@ function buildWorld(){if(worldG){scene.remove(worldG);worldG.traverse(o=>{if(o.g
       if(isModel)continue;
       if(flat&&ch==='p'){// край лестничного колодца: перила + бетонный «борт» вниз
         const N=8;for(let i=0;i<N;i++){const t0=i/N-.5,t1=(i+1)/N-.5;const ax=cx+rx*t0,az=cz+rz*t0,bxp=cx+rx*t1,bz=cz+rz*t1;
-          const e0=elevAt(ax-dx*.05,az-dy*.05),e1=elevAt(bxp-dx*.05,bz-dy*.05);quad(B(TEX['#']),[ax,-2,az],[bxp,-2,bz],[bxp,e1,bz],[ax,e0,az],-dx,0,-dy,[0,0,1,0,1,(e1+2)/2,0,(e0+2)/2]);}
-        const P=[];for(let k=0;k<=8;k++){const t=k/8-.5;const px=cx+rx*t-dx*.04,pz=cz+rz*t-dy*.04;P.push([px,elevAt(px-dx*.02,pz-dy*.02),pz]);}
+          const e0=elevSmooth(ax-dx*.05,az-dy*.05),e1=elevSmooth(bxp-dx*.05,bz-dy*.05);quad(B(TEX['#']),[ax,-3,az],[bxp,-3,bz],[bxp,e1,bz],[ax,e0,az],-dx,0,-dy,[t0,-3,t1,-3,t1,e1,t0,e0]);}
+        const P=[];for(let k=0;k<=8;k++){const t=k/8-.5;const px=cx+rx*t-dx*.04,pz=cz+rz*t-dy*.04;P.push([px,elevSmooth(px-dx*.02,pz-dy*.02),pz]);}
         for(let k=0;k<P.length;k++){const [px,pe,pz]=P[k];mbAdd(mb,railM,BOXG(.014,.34,.014),px,pe+.17,pz);
           if(k<P.length-1){const [qx,qe,qz]=P[k+1];const L=Math.hypot(qx-px,qz-pz);const ang=Math.atan2(qe-pe,L);const yaw=Math.atan2(qz-pz,qx-px);
             const g=new T3.Group();const rail=BOXG(L+.01,.022,.04);const m4=new T3.Matrix4().compose(new T3.Vector3((px+qx)/2,(pe+qe)/2+.35,(pz+qz)/2),new T3.Quaternion().setFromEuler(new T3.Euler(0,-yaw,ang,'YXZ')),new T3.Vector3(1,1,1));
@@ -1908,24 +1917,30 @@ function buildWorld(){if(worldG){scene.remove(worldG);worldG.traverse(o=>{if(o.g
             let g2=bar.applyMatrix4(m5).toNonIndexed();let a2=mb.get(railM);if(!a2){a2=[];mb.set(railM,a2);}a2.push(g2);}}
         continue;}
       const tex=texForFace(ch,z,dx);const b=B(ch==='R'?'R':tex);
-      const Hh=ce-fe;quad(b,[cx-rx*.5,fe,cz-rz*.5],[cx+rx*.5,fe,cz+rz*.5],[cx+rx*.5,ce,cz+rz*.5],[cx-rx*.5,ce,cz-rz*.5],-dx,0,-dy,[0,0,1,0,1,Hh,0,Hh]);}
+      // текстура стен привязана к высоте этажа: зелёная панель всегда у пола своего этажа, без растяжения
+      quad(b,[cx-rx*.5,fe,cz-rz*.5],[cx+rx*.5,fe,cz+rz*.5],[cx+rx*.5,ce,cz+rz*.5],[cx-rx*.5,ce,cz-rz*.5],-dx,0,-dy,[0,fe,1,fe,1,ce,0,ce]);}
     if(!stairCell(x,y)){const e=isModel?0:elevAt(x+.5,y+.5);quad(B(FLOORS[FLO[y*MW+x]]),[x,e,y+1],[x+1,e,y+1],[x+1,e,y],[x,e,y],0,1,0);}
+    else{// ровные участки пролёта (до и после марша) — обычный пол подъезда
+      const fl=FLOORS[3];for(const [a,b] of [[y,Math.min(y+1,ST_A)],[Math.max(y,ST_B),y+1]]){if(b-a<=.001)continue;const e=elevAt(x+.5,(a+b)/2);quad(B(fl),[x,e,b],[x+1,e,b],[x+1,e,a],[x,e,a],0,1,0,[0,0,1,0,1,b-a,0,b-a]);}}
     quad(B(CEILS[CEI[y*MW+x]]),[x,ce,y],[x+1,ce,y],[x+1,ce,y+1],[x,ce,y+1],0,-1,0);
     if(isModel)buildModelCell(mb,x,y,MAP[y][x]);}
   if(flat){// дно колодца и потолок над ним
-    for(let y=7;y<13;y++)for(let x=19;x<23;x++){quad(B(TEX['#']),[x,-2,y+1],[x+1,-2,y+1],[x+1,-2,y],[x,-2,y],0,1,0);quad(B(CEILS[1]),[x,1,y],[x+1,1,y],[x+1,1,y+1],[x,1,y+1],0,-1,0);
-      // стенка между высоким потолком колодца и более низким потолком соседей (полуэтаж, второй пролёт)
-      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(MAP[ny][nx]!=='.')continue;const c2=ceilAt(nx,ny);if(c2>=1)continue;const cx=x+.5+dx*.5,cz=y+.5+dy*.5,rx=-dy,rz=dx;
-        quad(B(TEX.G),[cx-rx*.5,c2,cz-rz*.5],[cx+rx*.5,c2,cz+rz*.5],[cx+rx*.5,1,cz+rz*.5],[cx-rx*.5,1,cz-rz*.5],-dx,0,-dy,[0,0,1,0,1,1-c2,0,1-c2]);}}
-    // ступени двух пролётов (по 12), с кантом на краю
+    for(let y=7;y<13;y++)for(let x=19;x<23;x++){quad(B(TEX['#']),[x,-3,y+1],[x+1,-3,y+1],[x+1,-3,y],[x,-3,y],0,1,0);quad(B(CEILS[1]),[x,1,y],[x+1,1,y],[x+1,1,y+1],[x,1,y+1],0,-1,0);
+      // стены колодца там, где он граничит со стеной (угол у площадки и т.п.)
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;const ch=MAP[ny][nx];if(ch==='.'||ch==='p')continue;const cx=x+.5+dx*.5,cz=y+.5+dy*.5,rx=-dy,rz=dx;
+        quad(B(texForFace(ch,6,dx)),[cx-rx*.5,-3,cz-rz*.5],[cx+rx*.5,-3,cz+rz*.5],[cx+rx*.5,1,cz+rz*.5],[cx-rx*.5,1,cz-rz*.5],-dx,0,-dy,[0,-3,1,-3,1,1,0,1]);}}
+    // ступени двух маршей (по 15), с тёмным кантом на краю каждой
     const tread=TM('tread',32,32,x=>{x.fillStyle='#8a867c';x.fillRect(0,0,32,32);for(let i=0;i<220;i++){const v=110+R()*80|0;x.fillStyle=`rgb(${v},${v-4},${v-10})`;x.fillRect(R()*32|0,R()*32|0,1,1);}x.fillStyle='rgba(40,35,25,.25)';x.fillRect(0,26,32,6);});
     const riser=TM('riser',32,16,x=>{x.fillStyle='#6a665c';x.fillRect(0,0,32,16);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,12,32,4);for(let i=0;i<60;i++){x.fillStyle='rgba(30,30,25,.3)';x.fillRect(R()*32|0,R()*16|0,1,1);}});
     const side=TM('stairside',32,32,x=>{x.fillStyle='#4a4a44';x.fillRect(0,0,32,32);for(let i=0;i<150;i++){x.fillStyle='rgba(20,20,15,.35)';x.fillRect(R()*32|0,R()*32|0,2,1);}});
     const nose=mc(0x2a2a28);const sm=[side,side,tread,side,riser,riser];
-    for(let i=0;i<12;i++){// пролёт 1: x 17..19, вниз от y=7 к y=13
-      const top=-(i+1)*.5/12,z0=7+i*.5;const g=new T3.Mesh(BOXG(2,top+2,.5),sm);g.position.set(18,(top-2)/2,z0+.25);g.castShadow=g.receiveShadow=true;worldG.add(g);mbAdd(mb,nose,BOXG(2,.012,.025),18,top+.004,z0+.012);}
-    for(let i=0;i<12;i++){// пролёт 2: x 23..25, вниз от y=13 к y=7
-      const top=-.5-(i+1)*.5/12,z1=13-i*.5;const g=new T3.Mesh(BOXG(2,top+2,.5),sm);g.position.set(24,(top-2)/2,z1-.25);g.castShadow=g.receiveShadow=true;worldG.add(g);mbAdd(mb,nose,BOXG(2,.012,.025),24,top+.004,z1-.012);}}
+    const tw=(ST_B-ST_A)/ST_N;
+    for(let i=0;i<ST_N;i++){// марш 1: x 17..19, вниз от площадки (0) к межэтажной (−1)
+      const top=-(i+1)/ST_N,z0=ST_A+i*tw;const g=new T3.Mesh(BOXG(1.99,top+3,tw),sm);g.position.set(18,(top-3)/2,z0+tw/2);g.castShadow=g.receiveShadow=true;worldG.add(g);mbAdd(mb,nose,BOXG(1.99,.01,.02),18,top+.004,z0+.01);}
+    for(let i=0;i<ST_N;i++){// марш 2: x 23..25, вниз от межэтажной (−1) к холлу 1 этажа (−2)
+      const top=-1-(i+1)/ST_N,z1=ST_B-i*tw;const g=new T3.Mesh(BOXG(1.99,top+3,tw),sm);g.position.set(24,(top-3)/2,z1-tw/2);g.castShadow=g.receiveShadow=true;worldG.add(g);mbAdd(mb,nose,BOXG(1.99,.01,.02),24,top+.004,z1-.01);}
+    // «пол» под ровными участками пролётов сверху не виден, но снизу (из колодца) закрываем бетоном
+    for(const [x0,x1] of [[17,19],[23,25]])for(const [a,b,e] of x0===17?[[7,ST_A,0],[ST_B,13,-1]]:[[7,ST_A,-2],[ST_B,13,-1]]){const g=new T3.Mesh(BOXG(1.99,e+3-.002,b-a),side);g.position.set((x0+x1)/2,(e-.002-3)/2,(a+b)/2);g.receiveShadow=true;worldG.add(g);}}
   rackMats=[];for(const [t,b] of bk){const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.Float32BufferAttribute(b.p,3));geo.setAttribute('normal',new T3.Float32BufferAttribute(b.n,3));geo.setAttribute('uv',new T3.Float32BufferAttribute(b.u,2));
     let m;if(t==='R'){m=matOf(TEX.R[0],{side:T3.DoubleSide});rackMats.push(m);}else m=wmat(t);const me=new T3.Mesh(geo,m);me.receiveShadow=true;worldG.add(me);}
   mbFlush(mb,worldG);}
@@ -1979,7 +1994,7 @@ function render3D(t){
   const da=angDiff(pl.a,lastA);lastA=pl.a;lagX=clamp(lerp(lagX,-da*380,.16),-34,34);handDip=Math.max(0,handDip-dt*4);
   const bobA=pl.moving?Math.sin(pl.bob):0,bobB=pl.moving?Math.cos(pl.bob*.5):0,runK=pl.running?1:.55;const idle=pl.moving||pl.hidden?0:Math.sin(t*1.7);
   const shk=shake*.04;const eye=.55+bobA*.012*runK+idle*.002+(R()-.5)*shk;
-  camElev=lerp(camElev,elevAt(pl.x,pl.y),Math.min(1,dt*14));if(Math.abs(camElev-elevAt(pl.x,pl.y))>.6)camElev=elevAt(pl.x,pl.y);
+  const tgE=elevSmooth(pl.x,pl.y);camElev=lerp(camElev,tgE,Math.min(1,dt*14));if(Math.abs(camElev-tgE)>.6)camElev=tgE;
   if(C.grab>0)pitch=lerp(pitch,.06,Math.min(1,dt*10));
   cam.position.set(pl.x+(R()-.5)*shk,eye+camElev,pl.y+(R()-.5)*shk);if(pl.hidden)pitch=clamp(pitch,-.35,.35);
   cam.rotation.set(pitch,-pl.a-Math.PI/2,bobB*.008*runK);
@@ -2009,7 +2024,7 @@ function render3D(t){
   // --- коллектор
   const ghost=collGhost();const showC=(inBase()&&!(level==='flat'&&C.state==='away'))||state==='menu'||ghost;
   collG.visible=showC;let cx=C.x,cyy=C.y,ca=C.a;if(ghost){cx=ghost.x;cyy=ghost.y;ca=ghost.a;}
-  const cEl=elevAt(cx,cyy);
+  const cEl=elevSmooth(cx,cyy);
   if(showC){collG.position.set(cx,cEl,cyy);collG.rotation.y=-ca;const P=collParts;const mv=ghost?ghost.mv:['patrol','investigate','chase','leave','toLocker','stalk'].includes(C.state);
     const stp=C.state==='chase'?.85:.62;const ph=ghost?t*5:C.stepAcc/stp*Math.PI;const sw=mv?Math.sin(ph)*.55:0;
     P.legL.rotation.z=sw;P.legR.rotation.z=-sw;P.armL.rotation.z=-sw*.5;P.armL.rotation.x=0;P.armR.rotation.z=mv?.9+sw*.15:.75;P.armR.rotation.y=0;
