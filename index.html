@@ -96,38 +96,39 @@ const LEVELS={
 "WWWWWWWWWWWWWWWWW........GGGGGGG",
 "WWWWWWWWWWWWWWWWWGGwrGwGgGGGGGGG"],
  base:[ // подвал: 9 помещений
-"####################RRRRRRRR##",
-"#.......#.........#..........#",
-"S.......#.JJ.JJ.J............#",
-"#.........JJ.JJ.J.#..RRR.RRR.#",
-"#.......#.........#..........L",
-"L.......#.JJ.JJ.J.#..........#",
-"#.......#.........#..........#",
-"####.#####LPP.##########.#####",
-"#.......#.........#..........Z",
-"#.......#.........#..........Z",
-"L.......#...PPP..............Z",
-"#...........PPP...#..........L",
-"#.......#.........L..........Z",
-"#.......#.........#..........Z",
-"###.###########.###ZZZZQZZZZZ#",
-"#.......#.........#..........H",
-"#.......#.........L..........H",
-"#..........#...#..#.HHH..HHH.H",
-"L.......#.........#..........H",
-"#.......#.........#..........H",
-"#.......#.........#..........H",
-"####.########E##.#############",
+"####################RRRRRRRR############",
+"#.......#.........#..........#.........#",
+"S.......#.JJ.JJ.J............%.........#",
+"#.........JJ.JJ.J.#..RRR.RRR.#...^^^...#",
+"#.......#.........#..........L...^^^...#",
+"L.......#.JJ.JJ.J.#..........$.........#",
+"#.......#.........#..........#.........#",
+"####.#####LPP.##########.#####.........#",
+"#.......#.........#..........Z##########",
+"#.......#.........#..........&.........#",
+"L.......#...PPP..............Z..F.F.F..#",
+"#...........PPP...#..........L.........#",
+"#.......#.........L..........Z.........#",
+"#.......#.........#..........Z..F.F.F..#",
+"###.###########.###ZZZZQZZZZZ#.........L",
+"#.......#.........#..........H.........#",
+"#.......#.........L..........H..F.F.F..#",
+"#..........#...#..#.HHH..HHH.H.........#",
+"L.......#.........#..........H.........#",
+"#.......#.........#..........H.........#",
+"#.......#.........#..........H.........#",
+"####.########E##.#######################",
 // --- новое крыло: бомбоубежище, теплотрасса, архив ЖЭКа
-"#........#.........#.........#",
-"#.AA..AA.#.xxxx.xx.#.FFF.FFF.#",
-"#........#...................#",
-"L..................#.........L",
-"#.AA..AA.#.xx.xxxx.#.FFF.FFF.#",
-"#........#.........L.........#",
-"#........#.........#.........#",
-"####v#####xxxxxxxxx#FFFFFFFFF#"]};
+"#........#.........#.........###########",
+"#.AA..AA.#.xxxx.xx.#.FFF.FFF.###########",
+"#........#...................###########",
+"L..................#.........L##########",
+"#.AA..AA.#.xx.xxxx.#.FFF.FFF.###########",
+"#........#.........L.........###########",
+"#........#.........#.........###########",
+"####v#####xxxxxxxxx#FFFFFFFFF###########"]};
 const ROOMS=[
+ [30,1,38,7,'Генераторная'],[30,9,38,20,'Архив-2 ЖЭКа'],
  [1,22,8,28,'Бомбоубежище'],[10,22,18,28,'Теплотрасса'],[20,22,28,28,'Архив ЖЭКа'],
  [1,1,7,6,'Лестничная'],[9,1,17,6,'Сарайки жильцов'],[19,1,28,6,'Старая серверная RPM'],
  [1,8,7,13,'Сушилка'],[9,8,17,13,'Котельная'],[19,8,28,13,'Комната должника'],
@@ -140,7 +141,7 @@ function loadMap(name){level=name;MAP=LEVELS[name].map(r=>r.split(''));MW=MAP[0]
   gR=new Float32Array(GN);gG=new Float32Array(GN);gB=new Float32Array(GN);lamps=[];
   FLO=new Uint8Array(MW*MH);CEI=new Uint8Array(MW*MH);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;
-    if(name==='base'){FLO[i]=((x>=9&&x<=17&&y>=15&&y<=21)||(y>=22&&x>=10&&x<=18))?4:(y>=22&&x>=20)?6:0;CEI[i]=0;}
+    if(name==='base'){FLO[i]=((x>=9&&x<=17&&y>=15&&y<=21)||(y>=22&&x>=10&&x<=18))?4:((y>=22&&x>=20&&x<30)||(x>=30&&y>=9))?6:0;CEI[i]=0;}
     else if(x>=17){FLO[i]=(y>=7&&y<=12&&(x<=18||x===23||x===24))?7:3;CEI[i]=1;}
     else if(x>=13&&x<=15&&y>=8&&y<=12){FLO[i]=8;CEI[i]=2;}
     else if((x>=9&&y<=4)||y===6){FLO[i]=6;CEI[i]=2;}
@@ -333,6 +334,19 @@ TEX['x']=mk(64,64,x=>{concrete(x);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,6
 TEX['F']=mk(64,64,x=>{x.fillStyle='#0a0a0a';x.fillRect(0,0,64,64);x.fillStyle='#5a5c5e';x.fillRect(1,0,3,64);x.fillRect(60,0,3,64);
   for(const y of [14,30,46,62]){x.fillStyle='#6a6c6e';x.fillRect(0,y,64,2);for(let xx=5;xx<59;){const w=3+SR()*4|0,hh=9+SR()*4|0;const v=SR();x.fillStyle=v<.6?`rgb(${150+SR()*30|0},${120+SR()*20|0},70)`:v<.85?'#3a5a8a':'#8a3a2a';x.fillRect(xx,y-hh,w,hh);x.fillStyle='#e8e0c8';x.fillRect(xx+1,y-hh+2,Math.max(1,w-2),2);xx+=w+1;}}
   x.fillStyle='#e8e0c8';x.fillRect(20,36,10,6);x.fillStyle='#222';x.font='4px Arial';x.fillText('1998',21,41);specks(x,150,20,50);});
+// --- головоломки подвала: дверь генераторной, щит с рубильниками, генератор, кодовая дверь «Архив-2»
+const metalDoor=(x,title,col)=>{concrete(x);x.fillStyle='#3a3e42';x.fillRect(8,0,48,64);x.fillStyle='#4e5358';x.fillRect(11,3,42,61);x.fillStyle='#3a3e42';x.fillRect(11,30,42,2);
+  for(const yy of [8,58])for(const xx of [14,50])x.fillRect(xx,yy,2,2);x.fillStyle=col;x.fillRect(14,9,36,9);x.fillStyle='#fff';x.font='bold 5px Arial';x.fillText(title,16,16);x.fillStyle='#888';x.fillRect(46,34,5,10);};
+TEX['%']=mk(64,64,x=>{metalDoor(x,'ГЕНЕРАТОРНАЯ','#a01818');x.fillStyle='#e8c020';x.beginPath();x.moveTo(32,36);x.lineTo(40,50);x.lineTo(24,50);x.closePath();x.fill();x.fillStyle='#111';x.font='bold 8px Arial';x.fillText('⚡',28,49);
+  x.fillStyle='#222';x.fillRect(46,22,6,6);},x=>{x.fillStyle='#ff2020';x.fillRect(48,24,2,2);});
+TEX['&']=mk(64,64,x=>{metalDoor(x,'АРХИВ-2  ЖЭК','#2a4a8a');x.fillStyle='#e8e4d0';x.fillRect(14,36,22,10);x.fillStyle='#a01818';x.font='bold 4px Arial';x.fillText('ПОСТОРОННИМ',15,41);x.fillText('ВХОД ЗАПРЕЩЁН',14,45);
+  x.fillStyle='#1a1a1a';x.fillRect(40,20,12,18);x.fillStyle='#666';for(let r=0;r<4;r++)for(let c=0;c<3;c++)x.fillRect(41+c*4,25+r*3,3,2);},x=>{x.fillStyle='#30ff50';x.fillRect(41,21,10,3);});
+TEX['$']=mk(64,64,x=>{concrete(x);x.fillStyle='#5a5c5a';x.fillRect(4,4,56,56);x.fillStyle='#6e706e';x.fillRect(6,6,52,52);x.fillStyle='#e8c020';x.fillRect(6,6,52,8);x.fillStyle='#111';x.font='bold 5px Arial';x.fillText('ЗАПУСК ГЕНЕРАТОРА',8,12);
+  x.fillStyle='#333';for(let i=0;i<4;i++){x.fillRect(10+i*12,30,8,22);x.fillStyle='#ddd';x.font='bold 5px Arial';x.fillText(String(i+1),12+i*12,58);x.fillStyle='#333';}
+  x.fillStyle='#222';x.font='4px Arial';x.fillText('рубильник трогает и соседей',7,24);});
+TEX['^']=mk(64,64,x=>{x.fillStyle='#2e3a2e';x.fillRect(0,0,64,64);x.fillStyle='#3e4a3e';x.fillRect(3,3,58,58);x.fillStyle='#222';for(let i=8;i<56;i+=5)x.fillRect(6,i,22,2);
+  x.fillStyle='#c8c4b0';x.fillRect(34,8,24,14);x.fillStyle='#111';x.font='bold 5px Arial';x.fillText('ДГ-50',38,17);x.beginPath();x.fillStyle='#ddd';x.arc(46,38,8,0,7);x.fill();x.strokeStyle='#a01818';x.beginPath();x.moveTo(46,38);x.lineTo(50,33);x.stroke();
+  x.fillStyle='rgba(120,60,20,.5)';x.fillRect(8,50,20,8);x.fillStyle='#a01818';x.fillRect(36,52,18,6);});
 // полы/потолки
 // затенение стен у пола и потолка (ambient occlusion) + грязь у плинтуса
 (function aoWalls(){const done=new Set();const each=t=>{if(!t||done.has(t)||t.w!==64||t.h!==64)return;done.add(t);t.ao=1;const d=t.d;
@@ -564,7 +578,7 @@ SPR.pcmon=mk(64,40,x=>{x.fillStyle='#d8d0b8';x.fillRect(4,2,26,24);x.fillRect(12
 const SIZE={tree:[.55,1.1],deskchair:[.42,.62],nstand:[.42,.52],guitar:[.2,.62],ctable:[.62,.32],cat:[.34,.34],bowl:[.2,.2],catfood:[.22,.22],merch:[.24,.24],bill:[.24,.24],parcel:[.45,.45],bin:[.32,.36],kcab:[.95,.72],stool:[.32,.32],toilet:[.4,.52],bathtub:[1.3,.55],shoes:[.4,.2],
   gasmask:[.22,.22],crate:[.5,.5],papers:[.42,.2],goldcube:[.18,.18],tape:[.2,.2],vstash:[.36,.18],casefile:[.24,.24],hqd:[.4,.2],juice:[.24,.24],cap:[.26,.26],backpack:[.42,.42],camera:[.4,.85],stroller:[.6,.6],ashtray:[.2,.2],trashbag:[.45,.42],bat:[.17,.17],note:[.32,.32],shrimp:[.22,.22],fuse:[.2,.2],key:[.22,.22],tin:[.26,.26],pcflat:[.95,.85],hoodie:[.42,.95],plush:[.38,.38],table:[1.0,.75],bed:[1.15,.55],sofa:[1.2,.6],tv:[.8,.85],armchair:[.7,.58],torsher:[.3,1.05],fridge:[.55,1.0],stove:[.55,.6],coatrack:[.45,1.0],phone:[.35,.35],plant:[.42,.62],
   sheet:[.95,.8,.15],sheet2:[.95,.8,.15],washer:[.5,.62],workbench:[1.1,.7],bike:[1.0,.62],boxes:[.5,.5],barrel:[.45,.58],mattress:[1.1,.25],candles:[.4,.2],coat:[.45,1.0]};
-SIZE.sink=[.4,.52];SIZE.bshelf=[.3,.3];
+SIZE.sink=[.4,.52];SIZE.bshelf=[.3,.3];SPR.batpack=SPR.bat;SIZE.batpack=[.24,.24];SPR.rpmflag=SPR.merch;SIZE.rpmflag=[.26,.26];SPR.vitnote=SPR.note;SIZE.vitnote=[.3,.3];
 // ------------------------------------------------------------- РУКИ (белое поло + фонарь)
 function mkHands(dark){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const sk=dark?'#000':'#cf9d80', sl=dark?'#000':'#e3e9ef', sh=dark?'#000':'#aab3bd', fl=dark?'#000':'#1b1b1d';
@@ -605,7 +619,11 @@ function resetQuests(){Object.assign(Q,{fuse:{name:'Ток для сервера
   key:{name:'Ключ от кладовки',prog:0,need:1,done:false,on:false},
   stash:{name:'Заначка на хостинг',prog:0,need:1,done:false,on:false},
   notes:{name:'Тайна подвала (записки)',prog:0,need:5,done:false,on:false},
-  vit:{name:'Где Виталя? (следы)',prog:0,need:5,done:false,on:false}});}
+  vit:{name:'Где Виталя? (следы)',prog:0,need:5,done:false,on:false},
+  gen:{name:'Запустить генератор (рубильники)',prog:0,need:1,done:false,on:false},
+  code:{name:'Открыть «Архив-2» (кодовый замок)',prog:0,need:1,done:false,on:false}});
+  LEV=[0,1,0,0];genOn=false;}
+let LEV=[0,0,0,0],genOn=false,genLamp=null;
 resetQuests();
 // квесты квартиры (вечер) — живут отдельно, их итоги идут в концовку
 const FQ={};
@@ -624,7 +642,9 @@ const SECRET_INFO={
  goldcube:['Золотой кубик RPM','Золотой кубик RPM! Приз с ивента 2018-го. Как он оказался в бомбоубежище?..'],
  tape:['Кассета «Вайп 2016»','Кассета «ВАЙП 2016 — никому не показывать». Мой первый стрим. Лучше бы она тут и осталась.'],
  vstash:['Тайник Витали','Тайник Витали: коробка ашкудишек и записка «НЗ на чёрный день». Чёрный день настал, Виталь.'],
- case847:['Дело №847','Моё личное дело. Они ведут учёт всех жильцов этого дома...']};
+ case847:['Дело №847','Моё личное дело. Они ведут учёт всех жильцов этого дома...'],
+ rpmflag:['Флаг RPM','Флаг RPM ROLEPLAY с первого сходняка 2016-го! Кто-то спрятал его за генератором.'],
+ vitdiary:['Блокнот Витали','Блокнот Витали... Он был здесь. И, кажется, выбрался.']};
 const SECRET_TOTAL=Object.keys(SECRET_INFO).length;
 const secretsFound=()=>Object.keys(SECRETS).length;
 function findSecret(id){if(SECRETS[id])return false;SECRETS[id]=1;const n=secretsFound();toast('✦ СЕКРЕТ '+n+'/'+SECRET_TOTAL+': '+SECRET_INFO[id][0],'#ffcc33');SFX.secret();sub(SECRET_INFO[id][1],'me',6.5);return true;}
@@ -677,7 +697,14 @@ function startBase(){loadMap('base');resetCommon();gameH=0;lights=0;ambBase=.022
     // теплотрасса
     {k:'vstash',x:10.5,y:27.6},{k:'shrimp',x:17.5,y:27.5},{k:'barrel',x:18.4,y:22.6,block:.3},{k:'bat',x:13.5,y:24.5},
     // архив ЖЭКа
-    {k:'casefile',x:28.4,y:27.6},{k:'tape',x:20.5,y:26.6},{k:'papers',x:24.5,y:27.5},{k:'papers',x:22.5,y:22.5},{k:'bat',x:27.5,y:24.5},{k:'boxes',x:28.4,y:22.6,block:.3}];
+    {k:'casefile',x:28.4,y:27.6},{k:'tape',x:20.5,y:26.6},{k:'papers',x:24.5,y:27.5},{k:'papers',x:22.5,y:22.5},{k:'bat',x:27.5,y:24.5},{k:'boxes',x:28.4,y:22.6,block:.3},
+    // подсказка к кодовому замку
+    {k:'note',id:9,x:20.6,y:8.6},
+    // генераторная (за дверью с электрозамком)
+    {k:'batpack',x:37.5,y:1.5},{k:'shrimp',x:31.5,y:6.5},{k:'rpmflag',x:37.5,y:6.5},{k:'crate',x:30.6,y:1.5,block:.3},{k:'barrel',x:37.4,y:4.5,block:.3},{k:'barrel',x:30.6,y:6.4,block:.3},
+    // «Архив-2» ЖЭКа (за кодовой дверью)
+    {k:'vitnote',x:37.5,y:19.5},{k:'gasmask',x:36.6,y:19.6},{k:'papers',x:33.5,y:11.5},{k:'papers',x:31.5,y:17.5},{k:'bat',x:30.5,y:19.5},{k:'boxes',x:37.4,y:9.6,block:.3}];
+  genLamp=addLamp(33.5,5.6,8,[1,.86,.62],'steady',false);addLamp(34.5,14.5,5.5,[.7,.6,.4],'bulb');
   addLamp(4.5,25.5,4.6,[1,.14,.1],'red');addLamp(14.5,25,4.2,[1,.72,.42],'bulb');roomSaid={};buildBoxes();
   pc={x:23.5,y:5.5,on:0,cd:0};objective='Он спускается следом. Спрячься! Доживи до 06:00';
   addLamp(10.5,8.5,5,[1,.12,.08],'red');addLamp(22.5,11.5,3.4,[1,.6,.25],'candle');addLamp(4.5,17.5,4.2,[1,.82,.5],'bulb');serverLamp=addLamp(24.5,3.5,5.5,[.25,.5,1],'steady',false);
@@ -704,7 +731,9 @@ const NOTES=[
 NOTES[6]=`КАМЕРА «RPM MEDIA» — ПОСЛЕДНЯЯ ЗАПИСЬ\n▶ 14.11  02:14\n\n[02:14] Виталя: Всем привет, это RPM ROLEPLAY!\n  Мы с Лёхой снимаем ролик в подвале...\n[02:15] Виталя: Лёх? Ты где? Ладно, сам сниму.\n[02:16] *пшшш* ...ммм, арбузная.\n[02:17] (кто-то спускается по лестнице)\n[02:17] Виталя (шёпотом): это не Лёха.\n[02:18] Голос: Плужников Алексей здесь?\n[02:18] Виталя: н-нет... а у вас есть жижа?\n[02:19] [шаги ближе. камера падает]\n[02:19] ЗАПИСЬ ПРЕРВАНА`;
 NOTES[7]=`АРХИВ ЖЭКа. ЛИЧНОЕ ДЕЛО №847\nПлужников А., кв. 47\n\nЗадолженность: 3 412 000 ₽\nВзыскатель: отдел ночного взыскания\nСтатус: В РАБОТЕ\n\nПометка карандашом:\n«Дела №1–846 закрыты.\n Должники найдены в подвале.»\n\nНа обороте, неровным почерком:\n«ЛЁХА, НЕ СИДИ В ОДНОМ ШКАФУ. — В.»`;
 NOTES[8]=`ЖУРНАЛ УБЕЖИЩА №3\n\n1986 — плановая проверка ГО. Норма.\n1998 — жилец кв. 12 прятался здесь\n       от «человека с портфелем».\n       Три ночи. Выжил.\n2011 — жилец кв. 31. То же самое.\n2026 — ...\n\nОни уходят в шесть утра. Всегда.\nСвет им не нужен. Они слышат.`;
-const ROOM_LINE={'Бомбоубежище':'Бомбоубежище... Тут можно пересидеть войну. Или одного коллектора.','Теплотрасса':'Жарко. Трубы гудят, как сервер RPM под нагрузкой.','Архив ЖЭКа':'Архив ЖЭКа. Папки, папки... Тут дела на всех жильцов дома.'};
+NOTES[9]=`Записка дворника (на гвозде):\n\nЖЭК опять сменил код на «Архив-2».\nСказали: код — это день, когда пропал\nпарень с камерой. Число и месяц,\n4 цифры подряд.\n\nИ ещё. Кто-то тут ходит по ночам\nи спрашивает Плужникова.\nЯ ему ничего не сказал.`;
+NOTES[10]=`Блокнот Витали:\n\n14.11, 02:30. Спрятался в архиве ЖЭКа.\nОн прошёл мимо двери. Не нашёл.\n\nЛёх, если читаешь — он ищет ТЕБЯ.\nЯ сказал ему, что ты должен мне\n500 на жижу. Он это записал.\n\nУхожу через вентиляцию. Не ищи меня.\nПросто принеси жижу.     — В.`;
+const ROOM_LINE={'Генераторная':'Генераторная... Тут тепло и пахнет соляркой. Генератор гудит — он меня не услышит. Надеюсь.','Архив-2 ЖЭКа':'Архив-2. Пахнет старой бумагой и... арбузом?','Бомбоубежище':'Бомбоубежище... Тут можно пересидеть войну. Или одного коллектора.','Теплотрасса':'Жарко. Трубы гудят, как сервер RPM под нагрузкой.','Архив ЖЭКа':'Архив ЖЭКа. Папки, папки... Тут дела на всех жильцов дома.'};
 const PHONE=[
 ['Неизвестный номер','Алексей, откройте. Мы знаем, что вы дома.'],
 ['RPM | Discord','@Лёха сервер лежит, когда поднимешь??'],
@@ -899,7 +928,8 @@ function ambStart(){if(!AC)return;ambStop();
     emitter(4.5,10.5,5,.035,d=>[nNoise('bandpass',2200,8,d,.5),nNoise('lowpass',300,.7,d,.6)]);                                                                            // капающая сушилка
     emitter(13,18,5,.04,d=>[nOsc('sawtooth',50,d,.5,300),nNoise('highpass',5000,.7,d,.15)]);                                                                             // щитовая гудит
     emitter(14.5,25.5,7,.07,d=>{const m=AC.createGain();m.gain.value=.7;m.connect(d);return[nNoise('highpass',3800,.7,m,.7),nNoise('bandpass',700,1,m,.5),nOsc('sawtooth',41,m,.35,160),nLfo(.23,.35,m.gain)];}); // теплотрасса: пар и гул труб
-    emitter(4.5,25.5,6,.05,d=>[nOsc('sawtooth',62,d,.35,220),nNoise('lowpass',260,.7,d,.6)]);                                                                              // вентиляция бомбоубежища
+    emitter(34.5,3.5,9,.11,d=>{const m=AC.createGain();m.gain.value=.7;m.connect(d);return[nOsc('sawtooth',48,m,.5,260),nOsc('square',96,m,.15,500),nNoise('bandpass',180,1.2,m,.7),nLfo(12,.25,m.gain)];},()=>genOn); // генератор тарахтит
+    emitter(4.5,25.5,6,.05,d=>[nOsc('sawtooth',62,d,.35,220),nNoise('lowpass',260,.7,d,.6)]);                                                                             // вентиляция бомбоубежища
     emitter(24.5,25.5,5,.02,d=>[nNoise('bandpass',5200,6,d,.4)]);                                                                                                         // архив: тонкий свист сквозняка
   } else if(level==='flat'){
     emitter(9.5,1.4,4,.035,d=>[nOsc('sine',50,d,.8),nOsc('sine',100,d,.3),nNoise('lowpass',250,.7,d,.3)],()=>flatMode==='morning'||lights>.5);                         // холодильник
@@ -1076,7 +1106,8 @@ function collUpdate(dt){
 function goLocker(line){if(!pl.hidden)return;C.state='toLocker';setPath(pl.ret.x,pl.ret.y);C.notice=0;SFX.stinger();glitch=1;if(line){C.sayT=T;say(line,1);}}
 
 const PICK=['bat','shrimp','note','fuse','key','tin','hqd','juice','cap','backpack','camera','catfood','merch','bill','goldcube','tape','vstash','casefile'];
-const SECRET_PICK={goldcube:'goldcube',tape:'tape',vstash:'vstash',casefile:'case847'};
+const SECRET_PICK={goldcube:'goldcube',tape:'tape',vstash:'vstash',casefile:'case847',rpmflag:'rpmflag',vitnote:'vitdiary'};
+PICK.push('batpack','rpmflag','vitnote');
 const SECRET_WALL={s:[1,'diploma']};
 const SECRET_ITEM={wardrobe:[1,'bottega'],shelf:[2,'disk']};
 function wallOK(ch){const z=ZONE[Math.floor(pl.y)*MW+Math.floor(pl.x)];if(z===6||pl.x>=16.5)return !(ch in WZ);return (ch in WZ)&&(WZ[ch]===0||WZ[ch]===z);}
@@ -1093,7 +1124,7 @@ function interactTarget(){
   if(best)return best;
   if(level==='base'){const dx=pc.x-pl.x,dy=pc.y-pl.y,d=Math.hypot(dx,dy);if(d<1.3&&Math.abs(angDiff(Math.atan2(dy,dx),pl.a))<.6)return{type:'pc'};}
   for(const s of [.6,.9]){const cx=Math.floor(pl.x+fx*s),cy=Math.floor(pl.y+fy*s);const t=tile(cx,cy);
-    if(t==='L')return{type:'locker',x:cx,y:cy};if(t==='D')return{type:'door',x:cx,y:cy};if(t==='B')return{type:'bdoor'};if(t==='E')return{type:'panel',x:cx,y:cy};if(t==='Q')return{type:'kdoor',x:cx,y:cy};if(t==='T')return{type:'bath',x:cx,y:cy};if(level==='flat'&&WALLF[t]&&wallOK(t))return{type:'wall',ch:t};}
+    if(t==='L')return{type:'locker',x:cx,y:cy};if(t==='D')return{type:'door',x:cx,y:cy};if(t==='B')return{type:'bdoor'};if(t==='E')return{type:'panel',x:cx,y:cy};if(t==='Q')return{type:'kdoor',x:cx,y:cy};if(t==='T')return{type:'bath',x:cx,y:cy};if(level==='base'&&pl.x<30){if(t==='$')return{type:'levers'};if(t==='%')return{type:'gdoor'};if(t==='&')return{type:'cdoor'};}if(t==='^')return{type:'gen'};if(level==='flat'&&WALLF[t]&&wallOK(t))return{type:'wall',ch:t};}
   return null;
 }
 function interact(){
@@ -1125,8 +1156,14 @@ function interact(){
     else{SFX.meow();giveQuest('cat');sub('Пиксель орёт. Корм в ванной, у лотка.','me',3);}}
   else if(t.type==='parcel'){const q=FQ.merch;if(q.done)sub('Заказы упакованы. Отправлю... когда-нибудь.','me',3);else if(q.prog>=3){SFX.locker();completeQuest('merch');}else{giveQuest('merch');sub('Коробка для заказов. Не хватает футболок: '+q.prog+'/3.','me',3);}}
   else if(t.type==='bin'){const q=FQ.bills;if(q.done)sub('Счета похоронены под очистками от креветок.','me',3);else if(q.prog>=3){SFX.locker();completeQuest('bills');}else if(q.on)sub('Мусорка. Сюда — все три квитанции ('+q.prog+'/3).','me',3);else sub('Мусорное ведро. Пахнет креветками.','me',2.5);}
+  // головоломки
+  else if(t.type==='levers'){giveQuest('gen');if(genOn)sub('Генератор уже работает. Все четыре лампы горят.','me',3);else openLevers();}
+  else if(t.type==='gdoor'){if(genOn)return;giveQuest('gen');sub('«ГЕНЕРАТОРНАЯ». Электрозамок, без питания не открыть. Рядом — щит с рубильниками.','me',4.5);}
+  else if(t.type==='cdoor'){giveQuest('code');openKeypad();}
+  else if(t.type==='gen'){sub(genOn?'Генератор ДГ-50 тарахтит. Его слышно на весь подвал... Зато светло.':'Старый генератор. Холодный.','me',3.5);}
+  else if(t.type==='batpack'){t.it.taken=true;pl.bat=1;SFX.pick();SFX.power();sub('Аккумулятор от генератора! Фонарь заряжен до упора.','me',3.5);}
   // секреты-находки в подвале
-  else if(SECRET_PICK[t.type]){t.it.taken=true;findSecret(SECRET_PICK[t.type]);if(t.type==='casefile'){readNote=7;SFX.stat(.25);}if(t.type==='goldcube')money+=3000;}
+  else if(SECRET_PICK[t.type]){t.it.taken=true;findSecret(SECRET_PICK[t.type]);if(t.type==='casefile'){readNote=7;SFX.stat(.25);}if(t.type==='vitnote'){readNote=10;SFX.pick();}if(t.type==='goldcube')money+=3000;}
   else if(FLAVOR[t.type]){flavorI[t.type]=(flavorI[t.type]||0)+1;if(t.type==='fridge'&&flavorI.fridge>=3&&findSecret('freezer'))return;
     const si=SECRET_ITEM[t.type];if(si&&flavorI[t.type]>=si[0]&&findSecret(si[1])){if(si[1]==='bottega')money+=10000;return;}
     const l=FLAVOR[t.type];sub(l[(flavorI[t.type]-1)%l.length],'me',3.5);}
@@ -1358,6 +1395,7 @@ function logo(x,y,w,a=1){if(!imgLogo.complete||!imgLogo.naturalWidth)return;cons
 function wrapText(t,x,y,mw,lh){const w=t.split(' ');let l='';for(const s of w){const tt=l?l+' '+s:s;if(h.measureText(tt).width>mw&&l){h.fillText(l,x,y);l=s;y+=lh;}else l=tt;}h.fillText(l,x,y);}
 const PROMPT={bat:'[E] взять батарейку',note:'[E] прочитать записку',shrimp:'[E] съесть креветку 🦐',fuse:'[E] взять предохранитель',key:'[E] взять ключ',tin:'[E] открыть жестяную коробку',locker:'[E] спрятаться в шкафчик',
   pcflat:'[E] компьютер',door:'[E] открыть входную дверь',bdoor:'[E] дверь в подвал',panel:'[E] электрощиток',kdoor:'[E] дверь кладовки',bath:'[E] ванная',wall:'[E] осмотреть',hqd:'[E] осмотреть ашкудишки',juice:'[E] осмотреть бутылёк жижи',cap:'[E] поднять кепку',backpack:'[E] открыть рюкзак',camera:'[E] посмотреть камеру',cat:'[E] Пиксель',catfood:'[E] взять корм',merch:'[E] взять футболку RPM',bill:'[E] взять квитанцию',parcel:'[E] коробка для мерча',bin:'[E] мусорное ведро',
+  levers:'[E] щит с рубильниками',gdoor:'[E] дверь генераторной',cdoor:'[E] кодовый замок',gen:'[E] генератор',batpack:'[E] взять аккумулятор',rpmflag:'[E] взять флаг',vitnote:'[E] прочитать блокнот',
   goldcube:'[E] взять',tape:'[E] взять кассету',vstash:'[E] осмотреть тайник',casefile:'[E] прочитать папку',pc:'[E] резервный сервер RPM (ГРОМКО — отвлечёт его)'};
 
 function drawHUD(t){
@@ -1637,6 +1675,10 @@ function makeItem(it){const g=new T3.Group();const k=it.k;let face=true;
   switch(k){
   // --- подбираемое
   case 'bat':{const m=TM('batT',16,16,x=>{x.fillStyle='#222';x.fillRect(0,0,16,16);x.fillStyle='#2a8a55';x.fillRect(0,5,16,6);x.fillStyle='#b87333';x.fillRect(0,0,16,4);});const c=cy(g,.014,.014,.056,m,0,0,0,10);c.rotation.z=Math.PI/2;cy(g,.006,.006,.008,metalM,.032,0,0).rotation.z=Math.PI/2;g.userData.float=.06;glint(g,.03);face=false;break;}
+  case 'batpack':{bx(g,.16,.11,.1,[mc(0x2a2a2a),mc(0x2a2a2a),mc(0x333333),mc(0x222222),TM('batpackT',32,16,x=>{x.fillStyle='#2a2a2a';x.fillRect(0,0,32,16);x.fillStyle='#e8c020';x.fillRect(2,4,28,7);x.fillStyle='#111';x.font='bold 5px Arial';x.fillText('12V  ДГ-50',3,10);}),mc(0x2a2a2a)],0,.055,0);
+    for(const s of [-1,1])cy(g,.012,.012,.02,mc(s<0?0xc02020:0x2060c0),s*.045,.12,0);bx(g,.1,.012,.012,mc(0x555555),0,.14,0);g.userData.float=.03;glint(g,.16,.06);face=false;break;}
+  case 'rpmflag':{bx(g,.16,.03,.12,[mc(0x2456ff),mc(0x2456ff),TM('flagT',32,32,x=>{x.fillStyle='#2456ff';x.fillRect(0,0,32,32);x.fillStyle='#fff';x.fillRect(0,13,32,6);cube(x,16,6,5,'#fff');x.font='bold 7px Arial';x.fillText('RPM',5,28);}),mc(0x1a3acc),mc(0x2456ff),mc(0x2456ff)],0,.015,0);g.userData.float=.04;glint(g,.05,.06,0xbfd0ff);face=false;break;}
+  case 'vitnote':{bx(g,.1,.016,.14,[mc(0x2a3a2a),mc(0x2a3a2a),TM('vitnT',16,16,x=>{x.fillStyle='#2a3a2a';x.fillRect(0,0,16,16);x.fillStyle='#e04080';x.fillRect(2,2,3,12);x.fillStyle='#ddd';x.font='bold 4px Arial';x.fillText('В.',8,9);}),mc(0x2a3a2a),mc(0xe8e0c8),mc(0xe8e0c8)],0,.008,0);g.userData.float=.04;glint(g,.04);face=false;break;}
   case 'shrimp':{const m=mc(0xff7f5e);const a=tor(g,.032,.013,m,Math.PI*1.4);a.rotation.x=Math.PI/2;cn(g,.016,.03,mc(0xff9a7a),.03,0,-.02,6).rotation.z=-Math.PI/2;sp(g,.006,blackM,-.03,.006,.008);for(let i=0;i<4;i++)sp(g,.004,mc(0xc94f36),-.02+i*.012,.012,.02);g.userData.float=.07;glint(g,.04);face=false;break;}
   case 'note':{const s=pl3(g,.13,.09,TX.note);s.rotation.x=-Math.PI/2;s.position.y=.003;g.userData.float=.04;g.userData.flat=1;glint(g,.03);face=false;break;}
   case 'bill':{const s=pl3(g,.11,.11,TX.bill);s.rotation.x=-Math.PI/2;g.userData.float=.04;g.userData.flat=1;glint(g,.03,.04);face=false;break;}
@@ -1893,7 +1935,9 @@ const BOXG=(w,h,d)=>new T3.BoxGeometry(w,h,d),CYLG=(r1,r2,h,s=10)=>new T3.Cylind
 // клетки-«модели»: нары, стеллажи архива, трубы теплотрассы, полки с банками (если вокруг пол с двух сторон)
 const MODEL_CH='AFxH';
 function modelCell(x,y){if(x<=0||y<=0||x>=MW-1||y>=MH-1)return false;const ch=MAP[y][x];if(level!=='base'||!MODEL_CH.includes(ch))return false;const f=(a,b)=>MAP[b][a]==='.';return (f(x,y-1)&&f(x,y+1))||(f(x-1,y)&&f(x+1,y));}
-function texForFace(ch,z,dx){let tex=ch==='R'?TEX.R[0]:(TEX[ch]||TEX['#']);
+function texForFace(ch,z,dx,vx){let tex=ch==='R'?TEX.R[0]:(TEX[ch]||TEX['#']);
+  // новое крыло подвала: с обратной стороны старых стен — просто бетон (кроме дверей и шкафчиков)
+  if(level==='base'&&vx>=30&&dx<0&&!'%&L'.includes(ch))return TEX['#'];
   if(level==='flat'){if(z===6){if(ch==='W'||(ch==='U'&&dx<0))tex=TEX.G;}else if(z){if(ch==='W'||STAIR_ONLY.includes(ch)||(WZ[ch]&&WZ[ch]!==z))tex=ZWT[z];}if(flatMode==='morning'&&ch==='X')tex=TEX.Xm;if(flatMode==='morning'&&ch==='w')tex=TEX.wm;}return tex;}
 function buildWorld(){if(worldG){scene.remove(worldG);worldG.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   worldG=new T3.Group();scene.add(worldG);const bk=new Map();const B=t=>{let b=bk.get(t);if(!b){b={p:[],n:[],u:[]};bk.set(t,b);}return b;};
@@ -1918,7 +1962,7 @@ function buildWorld(){if(worldG){scene.remove(worldG);worldG.traverse(o=>{if(o.g
             const bar=BOXG(L+.01,.012,.012);const m5=new T3.Matrix4().compose(new T3.Vector3((px+qx)/2,(pe+qe)/2+.04,(pz+qz)/2),new T3.Quaternion().setFromEuler(new T3.Euler(0,-yaw,ang,'YXZ')),new T3.Vector3(1,1,1));
             let g2=bar.applyMatrix4(m5).toNonIndexed();let a2=mb.get(railM);if(!a2){a2=[];mb.set(railM,a2);}a2.push(g2);}}
         continue;}
-      const tex=texForFace(ch,z,dx);const b=B(ch==='R'?'R':tex);
+      const tex=texForFace(ch,z,dx,x);const b=B(ch==='R'?'R':tex);
       // текстура стен привязана к высоте этажа: зелёная панель всегда у пола своего этажа, без растяжения
       quad(b,[cx-rx*.5,fe,cz-rz*.5],[cx+rx*.5,fe,cz+rz*.5],[cx+rx*.5,ce,cz+rz*.5],[cx-rx*.5,ce,cz-rz*.5],-dx,0,-dy,[0,fe,1,fe,1,ce,0,ce]);}
     if(!stairCell(x,y)){const e=isModel?0:elevAt(x+.5,y+.5);quad(B(FLOORS[FLO[y*MW+x]]),[x,e,y+1],[x+1,e,y+1],[x+1,e,y],[x,e,y],0,1,0);}
@@ -1977,7 +2021,15 @@ function buildItems(){if(itemsG)scene.remove(itemsG);if(boxG)scene.remove(boxG);
   if(level==='base'){pcG=new T3.Group();bx(pcG,.3,.04,.62,woodM,0,.3,0);for(const [a,b] of [[.12,.27],[.12,-.27],[-.12,.27],[-.12,-.27]])bx(pcG,.03,.3,.03,woodM,a,.15,b);
     const mon=new T3.Group();pcG.add(mon);bx(mon,.24,.22,.26,[mc(0x191919),mc(0x191919),mc(0x191919),mc(0x191919),mc(0x191919),mc(0x191919)],0,.11,0);const scr=pl3(mon,.2,.15,TX.pcBase,.121,.12,0);scr.rotation.y=Math.PI/2;mon.position.set(-.02,.32,0);pcG.userData.scr=scr;
     bx(pcG,.12,.26,.12,mc(0x202020),0,.13,.18);pcG.position.set(pc.x,0,pc.y);pcG.rotation.y=-faceAngle(pc);pcG.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;}});scene.add(pcG);}
+  // щит с рубильниками: 4 объёмных рубильника и лампочки над ними (стена x=29, клетка y=5, смотрит на запад)
+  if(levG){scene.remove(levG);levG=null;}
+  if(level==='base'){levG=new T3.Group();levG.userData.lev=[];levG.userData.lamp=[];
+    for(let i=0;i<4;i++){const z=5.2+i*.2;const base=bx(levG,.03,.12,.05,mc(0x2a2a2a),28.985,.36,z);const arm=new T3.Group();arm.position.set(28.96,.36,z);levG.add(arm);
+      bx(arm,.012,.13,.012,mc(0xbbbbbb),-.02,.06,0);bx(arm,.04,.03,.04,mc(0xb02020),-.03,.12,0);levG.userData.lev.push(arm);
+      const lm=new T3.MeshLambertMaterial({color:0x401010,emissive:0x000000});const bulb=new T3.Mesh(new T3.SphereGeometry(.022,10,8),lm);bulb.position.set(28.975,.56,z);levG.add(bulb);levG.userData.lamp.push(lm);}
+    levG.traverse(m=>{if(m.isMesh){m.castShadow=true;}});scene.add(levG);}
   lastItems=items;}
+let levG=null;
 
 // ---------- сглаженный взгляд вверх-вниз
 let pitch=0,mouseAccY=0;
@@ -2012,6 +2064,7 @@ function render3D(t){
   flashL.position.copy(cam.position).add(tmpV2.set(.07,-.1,0).applyQuaternion(cam.quaternion));const nearW=(()=>{let d=0;while(d<1.2&&!solid(pl.x+Math.cos(pl.a)*d,pl.y+Math.sin(pl.a)*d))d+=.1;return d;})();flashL.intensity=fI*(.5+.55*Math.min(1,nearW/1.2))*(1+tension*.1);
   const yawOff=-lagX*.004;const dir=fw.clone().applyAxisAngle(new T3.Vector3(0,1,0),yawOff);flashL.target.position.copy(flashL.position).addScaledVector(dir,3);flashL.target.updateMatrixWorld();
   for(let i=0;i<LP.length;i++){const L=lamps[i],p=LP[i];if(!L){p.intensity=0;continue;}const k=lampI(L,t);p.intensity=k*1.5;p.color.setRGB(L.col[0],L.col[1],L.col[2]);p.distance=L.r*1.3;p.position.set(L.x,elevAt(L.x,L.y)+(L.fl==='tv'?.35:L.fl==='candle'?.15:.82),L.y);}
+  if(levG){for(let i=0;i<4;i++){const on=!!LEV[i];levG.userData.lev[i].rotation.z=on?-.7:.7;const lm=levG.userData.lamp[i];lm.color.setHex(on?0x60ff70:0x401010);lm.emissive.setHex(on?0x30c040:(genOn?0:0x300000));}}
   pcL.intensity=level==='base'&&pc.on>T?1.2:0;pcL.position.set(pc.x,.5,pc.y);if(pcG&&pcG.userData.scr)pcG.userData.scr.material=pc.on>T?TX.pcBaseOn:TX.pcBase;
   phoneL.intensity=UI.phone?.7:0;phoneL.position.copy(cam.position).addScaledVector(fw,.25);
   // --- предметы: видимость, парение, анимации
@@ -2098,13 +2151,16 @@ function smsSeed(){SMS.length=0;const add=(app,text,time)=>SMS.push({app,text,ti
   add('Никвик 💗','Поешь нормально, ладно? Люблю 💗','15.12 19:21');add('RPM | Discord','@Лёха когда вайп??','15.12 22:57');}
 smsSeed();
 const unread=()=>SMS.filter(s=>!s.read).length;
-const _notify=notify;notify=function(app,text){_notify(app,text);SMS.push({app,text,time:clock(false).slice(0,5),read:false});};
+const _notify=notify;notify=function(app,text){_notify(app,text);SMS.push({app,text,time:clock(false).slice(0,5),read:false});
+  // сообщение от Никвик в подвале: если не ответить 90 секунд — она начнёт звонить
+  if(app.startsWith('Никвик')&&level==='base'&&state==='play'&&!CALL.ringing&&!CALL.pending){CALL.pending=true;CALL.since=T;
+    if(!CALL.tipShown){CALL.tipShown=true;later(1800,()=>{if(state==='play')sub('Надо ответить Никвик [Q], а то начнёт звонить... а телефон тут слышно на весь подвал.','me',5);});}}};
 function threads(){const m=new Map();SMS.forEach((s,i)=>{let t=m.get(s.app);if(!t){t={app:s.app,msgs:[],last:0};m.set(s.app,t);}t.msgs.push(s);t.last=i;});return [...m.values()].sort((a,b)=>b.last-a.last);}
 const REPLIES={'Никвик 💗':[['Я в порядке, не переживай 💗','Точно?? Напиши, как будешь дома 🥺'],['Тут коллектор... я прячусь','ЧТО?! Не высовывайся!! Я не сплю, пиши мне каждые 10 минут 😭'],['Люблю тебя ❤️','И я тебя 💗 Только вернись ко мне целым']],
  'Серёга (админ)':[['Серёг, займи ещё 30к?','лёх... ты серьёзно? 😂 давай утром'],['Сервер живой?','норм всё, онлайн 41. ты где пропал?'],['Если что — сервер на тебе','ты меня пугаешь. что случилось??']],
  'Виталя 📹':[['Виталя, ты где??',null],['Ответь, пожалуйста',null],['Я нашёл твою камеру',null]]};
 let replied={};
-function sendReply(app,i){const r=REPLIES[app];if(!r||!r[i]||replied[app+i])return;replied[app+i]=1;SMS.push({app,text:r[i][0],time:clock(false).slice(0,5),read:true,mine:true});SFX.type();later(80,()=>SFX.type());
+function sendReply(app,i){const r=REPLIES[app];const nik=app.startsWith('Никвик');if(!r||!r[i]||(!nik&&replied[app+i]))return;replied[app+i]=1;if(nik){CALL.pending=false;CALL.warned=false;}SMS.push({app,text:r[i][0],time:clock(false).slice(0,5),read:true,mine:true});SFX.type();later(80,()=>SFX.type());
   if(r[i][1])later(5000+R()*3000,()=>{if(state==='play')notify(app,r[i][1]);});
   else if(app==='Виталя 📹'&&Object.keys(replied).filter(k=>k.startsWith(app)).length===3)later(9000,()=>{if(state==='play'){notify('Виталя 📹','не ищи меня');SFX.stat(.3);}});}
 // ---------------- ТЕЛЕФОН
@@ -2139,7 +2195,7 @@ function drawPhone(t){const X=640,Y=70,PW=230,PHh=420;h.save();
     let y=sy+sh-(REPLIES[PH.thread]?74:10);const bl=[];for(let i=ms.length-1;i>=0&&y>cy0+26;i--){const m=ms[i];const ls=wrapLines(m.text,sw-60);const bh=ls.length*15+20;y-=bh+6;bl.push([m,ls,y,bh]);}
     for(const [m,ls,yy,bh] of bl){if(yy<cy0+22)continue;const bw=Math.min(sw-30,Math.max(...ls.map(l=>h.measureText(l).width))+20);const bx_=m.mine?sx+sw-bw-8:sx+8;h.fillStyle=m.mine?'#2456ff':'#2a3348';rr(bx_,yy,bw,bh,9);h.fill();
       h.fillStyle='#fff';ls.forEach((l,k)=>h.fillText(l,bx_+10,yy+16+k*15));h.fillStyle='#8a9ab8';h.font='9px Arial';h.fillText(m.time,bx_+10,yy+bh-4);h.font='12px Arial';}
-    const rp=REPLIES[PH.thread];if(rp){h.fillStyle='rgba(0,0,0,.4)';h.fillRect(sx,sy+sh-68,sw,68);h.font='11px Arial';rp.forEach((r,i)=>{h.fillStyle=replied[PH.thread+i]?'#556':'#cfe0ff';h.fillText('['+(i+1)+'] '+r[0].slice(0,30),sx+8,sy+sh-50+i*20);});}}
+    const rp=REPLIES[PH.thread];if(rp){h.fillStyle='rgba(0,0,0,.4)';h.fillRect(sx,sy+sh-68,sw,68);h.font='11px Arial';rp.forEach((r,i)=>{h.fillStyle=replied[PH.thread+i]&&!PH.thread.startsWith('Никвик')?'#556':'#cfe0ff';h.fillText('['+(i+1)+'] '+r[0].slice(0,30),sx+8,sy+sh-50+i*20);});}}
   else if(PH.app==='notes'){h.font='bold 16px Arial';h.fillStyle='#fff';h.fillText('Заметки',sx+10,cy0+16);h.font='12px Arial';let y=cy0+40;
     h.fillStyle='#ffd400';for(const l of wrapLines('▸ '+(objective||'—'),sw-20)){h.fillText(l,sx+10,y);y+=16;}y+=8;
     const QL=level==='base'?Q:FQ;for(const k in QL){const q=QL[k];if(!q.on)continue;h.fillStyle=q.done?'#7ad890':'#e8e0c8';for(const l of wrapLines((q.done?'☑ ':'☐ ')+q.name+(q.need>1&&!q.done?` (${q.prog}/${q.need})`:''),sw-20)){h.fillText(l,sx+10,y);y+=16;}}
@@ -2267,14 +2323,75 @@ function drawScream(t){if(SCR.t<0)return;const e=SCR.t,ty=SCR.type;h.save();
 // ---------------- подключение к игре
 const _interact=interact;interact=function(){if(UI.open)return;const tg=interactTarget();
   if(tg&&tg.type==='pcflat'&&level==='flat'&&flatMode==='evening'&&F.ph<3&&lights>.5){if(F.ph===0)_interact();openPC();return;}_interact();};
-const _update=update;update=function(dt){if(UI.open)clearMove();_update(dt);uiUpdate(dt);scrUpdate(dt);if(state!=='play'&&UI.open){UI.open=UI.pc=UI.phone=false;}};
+const _update=update;update=function(dt){if(UI.open)clearMove();_update(dt);uiUpdate(dt);scrUpdate(dt);callUpdate(dt);if(state!=='play'&&UI.open){UI.open=UI.pc=UI.phone=false;}};
 const _applyMouse=applyMouse;applyMouse=function(dt){if(UI.open){mouseAcc=0;return;}_applyMouse(dt);};
 const _canSee=canSee;canSee=function(){if(_canSee())return true;if(UI.phone&&!pl.hidden&&inBase()){const dx=pl.x-C.x,dy=pl.y-C.y,d=Math.hypot(dx,dy);if(d<6.5&&Math.abs(angDiff(Math.atan2(dy,dx),C.a))<1.1&&los(C.x,C.y,pl.x,pl.y))return true;}return false;};
+// ================= ЗВОНКИ НИКВИК: игнорируешь 90 секунд — звонит; коллектор идёт на звук
+const CALL={pending:false,since:0,ringing:false,t:0,ringT:0,tipShown:false,missed:0,lockerWarn:false};
+SFX.ring=function(){const n=[659,784,988,784,659,784];n.forEach((f,i)=>{sTone({f,dur:.13,gain:.11,type:'square',lp:3000,when:i*.14});sTone({f:f*2,dur:.1,gain:.025,type:'triangle',when:i*.14});});
+  for(let i=0;i<5;i++)sNoise({dur:.09,f:140,type:'lowpass',gain:.22,when:.05+i*.17});};
+function ringPos(){return pl.hidden?{x:pl.x,y:pl.y}:{x:pl.x,y:pl.y};}
+function hearPhone(p){if(level!=='base')return;if(['chase','toLocker'].includes(C.state)||C.grab>0)return;
+  if(C.state==='away'||C.state==='entering'){C.next=Math.min(C.next,T+3);C.heard=p;return;}
+  C.state='investigate';C.calm=0;C.path=bfs(C.x,C.y,p.x,p.y)||bfs(C.x,C.y,pl.ret?pl.ret.x:p.x,pl.ret?pl.ret.y:p.y)||[];C.timer=0;
+  if(T-C.sayT>6){C.sayT=T;say(['Кто тебе звонит, Лёша?','Возьми трубку, Алексей.','Я слышу твой телефон.','Не отвечаешь девушке? Невежливо.'][R()*4|0],.85);}}
+function startCall(){CALL.ringing=true;CALL.t=0;CALL.ringT=0;CALL.pending=false;CALL.lockerWarn=false;sub('[телефон звонит — Никвик]','sfx',3);}
+function endCall(kind){CALL.ringing=false;
+  if(kind==='answer'){SFX.click();const L=[['Никвик: Лёша!!! Ты живой?! Почему не отвечаешь?!','nik',3.2],['(шёпотом) Тише! Я в подвале... он здесь. Я напишу.','me',3.6],['Никвик: ...Господи. Держись. Пиши мне, НЕ звоню больше 💗','nik',3.6]];
+    L.forEach((l,i)=>later(i*3300,()=>{if(state==='play')sub(l[0],l[1],l[2]);}));later(700,()=>emitNoise(pl.x,pl.y,3));later(4000,()=>emitNoise(pl.x,pl.y,2.5));}
+  else if(kind==='reject'){SFX.click();later(5000,()=>{if(state==='play')notify('Никвик 💗','Ты сбросил?! 😢 Ладно... напиши, как сможешь');});}
+  else{CALL.missed++;later(2500,()=>{if(state==='play')notify('Никвик 💗',['Возьми трубку!!! 😭','Лёша, ответь!!! Я сейчас с ума сойду','Я вызову полицию, если не ответишь!!'][Math.min(2,CALL.missed-1)]);});}}
+function callUpdate(dt){
+  if(state!=='play'||level!=='base'){if(CALL.ringing)CALL.ringing=false;CALL.pending=false;return;}
+  if(CALL.since>T)CALL.since=T; // время уровня сбросилось — таймер тоже
+  if(CALL.pending&&!CALL.ringing&&T-CALL.since>90&&!(C.grab>0))startCall();
+  if(CALL.ringing){CALL.t+=dt;CALL.ringT-=dt;if(CALL.ringT<=0){CALL.ringT=1.25;SFX.ring();shake=Math.max(shake,.12);hearPhone(ringPos());}
+    // звонит прямо в шкафу, а он уже рядом — открывает шкаф
+    if(pl.hidden&&inBase()&&!CALL.lockerWarn&&Math.hypot(C.x-pl.x,C.y-pl.y)<2.4){CALL.lockerWarn=true;goLocker('Тебе звонят, Лёша. Возьми трубку.');}
+    if(CALL.t>13)endCall('miss');}
+  // услышал звонок, пока был наверху — спускается и идёт прямо туда
+  if(C.heard&&C.state==='patrol'){const p=C.heard;C.heard=null;C.state='investigate';C.path=bfs(C.x,C.y,p.x,p.y)||[];}}
+function drawCall(t){if(!CALL.ringing)return;const p=.75+.25*Math.sin(t*12),Y=PZ.levers||PZ.keypad?440:60;h.save();h.globalAlpha=p;h.fillStyle='rgba(48,18,36,.94)';rr(330,Y,300,92,16);h.fill();h.strokeStyle='#ff5fa2';h.lineWidth=3;rr(330,Y,300,92,16);h.stroke();
+  h.globalAlpha=1;h.font='bold 20px Arial';h.fillStyle='#ffb6d5';h.textAlign='center';h.fillText('📞 Никвик 💗 звонит...',480,Y+30);h.font='bold 15px Arial';h.fillStyle='#7f7';h.fillText('[1] ответить',420,Y+58);h.fillStyle='#f77';h.fillText('[2] сбросить',545,Y+58);
+  h.globalAlpha=.6+.4*Math.sin(t*9);h.font='bold 12px Arial';h.fillStyle='#ff6060';h.fillText('ОН СЛЫШИТ ЗВОНОК!',480,Y+80);h.textAlign='left';h.restore();}
+
+// ================= ГОЛОВОЛОМКА 1: щит с рубильниками (каждый переключает и соседние лампы)
+const PZ={levers:false,keypad:false,code:'',msg:'',msgT:0};
+function openLevers(){PZ.levers=true;UI.open=true;clearMove();SFX.click();}
+function openKeypad(){if(MAP[9][29]==='.'){sub('Архив-2 уже открыт.','me',2);return;}PZ.keypad=true;PZ.code='';PZ.msg='';UI.open=true;clearMove();SFX.click();}
+function closePZ(){PZ.levers=PZ.keypad=false;UI.open=UI.pc||UI.phone;}
+function pullLever(i){if(genOn)return;for(const j of [i-1,i,i+1])if(j>=0&&j<4)LEV[j]^=1;SFX.clang();sNoise({dur:.08,f:2500,q:3,gain:.25});emitNoise(pl.x,pl.y,4.5);
+  if(LEV.every(v=>v)){genOn=true;MAP[2][29]='.';computeEdges();if(genLamp)genLamp.on=true;SFX.power();SFX.breaker();completeQuest('gen');
+    later(600,()=>{sub('Генератор завёлся! Дверь генераторной открылась. ...Его тарахтение слышно на весь подвал.','me',5);});later(1400,closePZ);emitNoise(34.5,3.5,99);}}
+function keypadKey(c){const d=/^(Digit|Numpad)(\d)$/.exec(c);
+  if(d&&PZ.code.length<4){PZ.code+=d[2];sTone({f:900+(+d[2])*40,dur:.06,gain:.05,type:'square',lp:3000});}
+  if(c==='Backspace'){PZ.code=PZ.code.slice(0,-1);}
+  if((c==='Enter'||c==='NumpadEnter'||c==='KeyE')&&PZ.code.length===4){
+    if(PZ.code==='1411'){PZ.msg='ОТКРЫТО';PZ.msgT=1.2;sTone({f:1200,dur:.1,gain:.07,type:'square'});sTone({f:1600,dur:.15,gain:.07,type:'square',when:.1});MAP[9][29]='.';computeEdges();SFX.door();completeQuest('code');
+      later(900,()=>{closePZ();sub('Щёлк! «Архив-2» открыт. Четырнадцатое одиннадцатое... день, когда пропал Виталя.','me',5);});}
+    else{PZ.msg='НЕВЕРНО';PZ.msgT=1.2;PZ.code='';sTone({f:180,dur:.35,gain:.12,type:'sawtooth',lp:900});emitNoise(pl.x,pl.y,4.5);}}}
+function drawLevers(t){h.save();h.fillStyle='rgba(0,0,0,.78)';h.fillRect(0,0,960,540);h.fillStyle='#5a5c5a';rr(250,70,460,400,14);h.fill();h.fillStyle='#6e706e';rr(262,82,436,376,10);h.fill();
+  h.fillStyle='#e8c020';h.fillRect(262,82,436,40);h.fillStyle='#111';h.font='bold 20px Arial';h.textAlign='center';h.fillText('⚡ ЗАПУСК ГЕНЕРАТОРА ДГ-50',480,110);
+  for(let i=0;i<4;i++){const x=330+i*100;const on=!!LEV[i];const gr=h.createRadialGradient(x,170,2,x,170,on?34:20);gr.addColorStop(0,on?'#d8ffd0':'#3a1010');gr.addColorStop(.4,on?'#40ff60':'#701818');gr.addColorStop(1,'rgba(0,0,0,0)');h.fillStyle=gr;h.fillRect(x-36,134,72,72);
+    h.fillStyle='#222';h.beginPath();h.arc(x,170,16,0,7);h.lineWidth=3;h.strokeStyle='#222';h.stroke();
+    h.fillStyle='#2a2a2a';h.fillRect(x-14,240,28,120);h.fillStyle='#444';h.fillRect(x-4,250,8,100);const ly=on?262:338;h.fillStyle='#b02020';h.fillRect(x-18,ly-10,36,20);h.fillStyle='#ddd';h.fillRect(x-3,on?ly+10:ly-40,6,30);
+    h.fillStyle='#fff';h.font='bold 22px Arial';h.fillText(String(i+1),x,395);}
+  h.font='14px Arial';h.fillStyle='#ddd';h.fillText('Все 4 лампы должны гореть. Рубильник переключает свою лампу и соседние.',480,428);
+  h.fillStyle='#ffb0b0';h.fillText('Каждый щелчок слышно. [1-4] — рубильник,  Backspace — отойти',480,450);h.textAlign='left';h.restore();}
+function drawKeypad(t){h.save();h.fillStyle='rgba(0,0,0,.78)';h.fillRect(0,0,960,540);h.fillStyle='#2a2c2e';rr(360,60,240,420,16);h.fill();h.fillStyle='#3e4144';rr(372,72,216,396,12);h.fill();
+  h.fillStyle='#061006';h.fillRect(392,92,176,56);h.font='bold 34px "Courier New",monospace';h.textAlign='center';
+  const shown=PZ.msgT>0?PZ.msg:(PZ.code+'____').slice(0,4).split('').join(' ');h.fillStyle=PZ.msgT>0?(PZ.msg==='ОТКРЫТО'?'#40ff60':'#ff4040'):'#40ff60';h.font=PZ.msgT>0?'bold 26px "Courier New",monospace':'bold 34px "Courier New",monospace';h.fillText(shown,480,132);
+  const keys=['1','2','3','4','5','6','7','8','9','⌫','0','↵'];keys.forEach((k,i)=>{const x=400+(i%3)*58,y=170+(i/3|0)*62;h.fillStyle='#55585c';rr(x,y,46,48,8);h.fill();h.fillStyle='#ddd';h.font='bold 22px Arial';h.fillText(k,x+23,y+32);});
+  h.font='12px Arial';h.fillStyle='#aaa';h.fillText('АРХИВ-2 · ЖЭК',480,432);h.fillStyle='#ccc';h.fillText('цифры · Enter — ввод · Backspace — стереть/уйти',480,456);h.textAlign='left';h.restore();}
 const _drawHUD=drawHUD;drawHUD=function(t){_drawHUD(t);if(state!=='play'&&state!=='paused')return;if(state==='play')drawScream(t);
+  if(PZ.levers)drawLevers(t);if(PZ.keypad){if(PZ.msgT>0)PZ.msgT-=1/60;drawKeypad(t);}if(state==='play')drawCall(t);
   if(UI.pc){drawPC(t);drawSubsOver();}if(UI.phone){drawPhone(t);return;}
   if(state==='play'&&!UI.pc&&unread()){h.save();h.globalAlpha=.75;vt('📱 '+unread()+' новых · [Q] телефон',940,482,13,'#9ad0ff','right');h.restore();}};
-const _startGame=startGame;startGame=function(lv){smsSeed();SCR.t=-1;SCR.next=40;replied={};pcInitLog();Object.assign(PCS,{app:null,sel:0,online:41,loans:0,debt:3412000,music:false});UI.open=UI.pc=UI.phone=false;_startGame(lv);};
+const _startGame=startGame;startGame=function(lv){smsSeed();SCR.t=-1;SCR.next=40;Object.assign(CALL,{pending:false,ringing:false,missed:0,tipShown:false});PZ.levers=PZ.keypad=false;C.heard=null;replied={};pcInitLog();Object.assign(PCS,{app:null,sel:0,online:41,loans:0,debt:3412000,music:false});UI.open=UI.pc=UI.phone=false;_startGame(lv);};
 addEventListener('keydown',e=>{if(state!=='play')return;
+  if(PZ.levers){e.preventDefault();e.stopImmediatePropagation();const d={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3}[e.code];if(d!==undefined)pullLever(d);if(['Backspace','Escape','KeyE'].includes(e.code))closePZ();return;}
+  if(PZ.keypad){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'||(e.code==='Backspace'&&!PZ.code)){closePZ();return;}keypadKey(e.code);return;}
+  if(CALL.ringing&&(e.code==='Digit1'||e.code==='Digit2'||e.code==='Numpad1'||e.code==='Numpad2')){e.preventDefault();e.stopImmediatePropagation();endCall(e.code.endsWith('1')?'answer':'reject');return;}
   if(UI.pc&&!UI.phone){e.preventDefault();e.stopImmediatePropagation();pcKey(e.code);return;}
   if(UI.phone){e.preventDefault();e.stopImmediatePropagation();phoneKey(e.code);return;}
   if(e.code==='KeyQ'&&readNote===null){e.preventDefault();e.stopImmediatePropagation();openPhone();}},true);
