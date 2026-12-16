@@ -2319,8 +2319,7 @@ function drawPhone(t){const X=640,Y=62,PW=232,PHh=436;h.save();
   const cy0=sy+30;
   if(PH.app==='home'){h.font='bold 36px Arial';h.fillStyle='#fff';h.textAlign='center';h.fillText(clock(false).slice(0,5),sx+sw/2,cy0+48);h.font='12px Arial';h.fillStyle='#9ab';h.fillText(level==='flat'&&flatMode==='morning'?'вторник, 16 декабря':'понедельник, 15 декабря',sx+sw/2,cy0+68);h.textAlign='left';
     PH_APPS.forEach((a,i)=>{const y=cy0+96+i*58;h.fillStyle=PH.sel===i?'#2456ff':'rgba(255,255,255,.08)';rr(sx+14,y,sw-28,46,12);h.fill();h.font='bold 16px Arial';h.fillStyle='#fff';
-      h.fillText((i===0?'💬 ':i===1?'📝 ':'🔦 ')+a+(i===2?(pl.flash?'  ВКЛ':'  выкл'):''),sx+26,y+29);if(i===0&&unread()){h.fillStyle='#e01';h.beginPath();h.arc(sx+sw-32,y+23,11,0,7);h.fill();h.fillStyle='#fff';h.font='bold 12px Arial';h.textAlign='center';h.fillText(unread(),sx+sw-32,y+27);h.textAlign='left';}});
-    h.fillStyle='rgba(255,90,90,.85)';rr(sx+14,cy0+282,sw-28,30,10);h.fill();h.font='11px Arial';h.fillStyle='#fff';h.fillText('🔋 Низкий заряд. Память заполнена.',sx+24,cy0+301);}
+      h.fillText((i===0?'💬 ':i===1?'📝 ':'🔦 ')+a+(i===2?(pl.flash?'  ВКЛ':'  выкл'):''),sx+26,y+29);if(i===0&&unread()){h.fillStyle='#e01';h.beginPath();h.arc(sx+sw-32,y+23,11,0,7);h.fill();h.fillStyle='#fff';h.font='bold 12px Arial';h.textAlign='center';h.fillText(unread(),sx+sw-32,y+27);h.textAlign='left';}});}
   else if(PH.app==='sms'){h.font='bold 16px Arial';h.fillStyle='#fff';h.fillText('Сообщения',sx+12,cy0+18);const th=threads();const first=Math.max(0,Math.min(PH.sel-3,th.length-6));
     th.slice(first,first+6).forEach((tr,j)=>{const i=first+j,y=cy0+32+j*54;const last=tr.msgs[tr.msgs.length-1];const un=tr.msgs.some(m=>!m.read);h.fillStyle=PH.sel===i?'rgba(36,86,255,.55)':'rgba(255,255,255,.05)';h.fillRect(sx+4,y,sw-8,50);
       h.font='bold 13px Arial';h.fillStyle=tr.app.startsWith('Никвик')?'#ff9cc8':tr.app.startsWith('Неизв')?'#ff6a6a':'#fff';h.fillText(tr.app,sx+14,y+19);h.font='11px Arial';h.fillStyle='#9ab';h.fillText((last.mine?'Вы: ':'')+last.text.slice(0,27)+(last.text.length>27?'…':''),sx+14,y+37);
@@ -2344,7 +2343,6 @@ function drawPhone(t){const X=640,Y=62,PW=232,PHh=436;h.save();
   h.restore();
   // сколотый кусок стекла в углу удара + скотч сверху
   h.fillStyle='#08090a';h.beginPath();h.moveTo(sx,sy+sh-30);h.lineTo(sx+14,sy+sh-14);h.lineTo(sx+8,sy+sh-4);h.lineTo(sx+26,sy+sh);h.lineTo(sx,sy+sh);h.closePath();h.fill();
-  h.save();h.translate(X+PW-40,Y+10);h.rotate(.55);h.fillStyle='rgba(230,220,170,.55)';h.fillRect(-28,-9,62,18);h.strokeStyle='rgba(160,150,110,.5)';h.lineWidth=1;for(let i=-28;i<34;i+=5){h.beginPath();h.moveTo(i,-9);h.lineTo(i+1,-6);h.stroke();}h.restore();
   // царапины по стеклу
   h.strokeStyle='rgba(255,255,255,.10)';h.lineWidth=1;for(const [a,b,c,d] of [[40,90,120,70],[150,230,200,260],[60,300,90,318],[30,160,70,150]]){h.beginPath();h.moveTo(sx+a,sy+b);h.lineTo(sx+c,sy+d);h.stroke();}
   h.font='10px Arial';h.fillStyle='rgba(200,200,210,.55)';h.textAlign='center';h.fillText(PH.app==='thread'&&REPLIES[PH.thread]?'1-3 ответить · Esc назад · Q убрать':'W/S выбор · E открыть · Esc назад · Q убрать',X+PW/2,Y+PHh+16);h.textAlign='left';
