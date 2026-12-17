@@ -983,7 +983,44 @@ const MATS={base:['concrete','concrete','concrete','concrete','wet'],flat:['conc
 function matAt(x,y){const fx=Math.floor(x),fy=Math.floor(y);if(fx<0||fy<0||fx>=MW||fy>=MH)return 'concrete';const i=FLO[fy*MW+fx];return (MATS[level]&&MATS[level][i])||'concrete';}
 function loadVoices(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices();ruVoice=vs.find(v=>/ru/i.test(v.lang)&&/male|dmitr|pavel|yuri|maxim/i.test(v.name))||vs.find(v=>/ru/i.test(v.lang))||null;}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+// --- живая озвучка коллектора (assets/voice/vNN.mp3). Фраза из кода → ситуация → случайная запись этой ситуации.
+const VCLIP={1:'Алексей Плужников! Я поднимаюсь, открывай эту…',2:'Алексей, я был лучшим владельцем, нежели ты!',3:'Не капают тебе уже донаты, а всё, Лёша, упустил…',4:'Теперь я не пассажир. Теперь я — водитель.',
+ 5:'Я буду и дальше продолжать мучать твоих…',6:'В какой квартире проживает некий Алексей Плужников?',7:'Лёша, я снова спускаюсь. Выходи.',8:'Проценты капают. Скоро твой проект снова будет…',
+ 9:'Когда я завладею твоим сервером, я снова сделаю…',10:'Свет я выключил, чтобы не видеть твои ужасные…',11:'Долг — это нихуя не страшно. Страшно — иметь…',12:'Лёха, выходи, поговорим о том, какой ты хуевый…',
+ 13:'Хороший у тебя проект, как раз под меня будет…',14:'У тебя столько же онлайна, сколько и сантиметров…',15:'Я подожду. Точней, полежу в халате на твоей…',16:'Прячешься, как жирный за тонким столбом…',
+ 17:'Я чувствую запах криветок и твоего пота.',18:'Твоего дружка, блять, я нахуй ободрал как следует…',19:'Ебаный Виталя передаёт тебе приветик, жирота.',20:'Он предлагал мне себя взамен на жижу, его взял…',
+ 21:'Вот ты где, блять!',22:'Нашёлся, блять!',23:'Алексей Плужников!',24:'Ебаный должник! Вот ты где.',25:'Куда же ты делся…',26:'Ничего, до утра ещё долго. Забрать у тебя сервер…',27:'Лёха?..',
+ 28:'Открывай нахуй!',29:'Я всё равно тебя найду, жирный Алексей.',30:'Алексей Плужников…',31:'Мы видим свет, жирный ты и тупой.',32:'Я никуда не тороплюсь. Только к твоему кошельку.',
+ 33:'Алексей Плужников здесь проживает? Коллекторская служба.',34:'Последний раз тебе, блять, говорю, а после ломаю…',35:'Я знаю, что ты дома! Открывай дверь, харе там…',36:'Ну здравствуй, кудрявое чмо.',
+ 37:'Это пиздим. Компьютер тоже мне пиздим на хату.',38:'Всего хорошего! До следующего раза, кудрявая…',39:'Попался, Лёша!',40:'Вот и всё. Не будешь больше жрать криветки.',41:'Проценты уже как твой жир, Лёха.',
+ 42:'Будь мужиком, возьми трубку, кучерявая баба.',43:'Кто тебе там звонит? Доставка пиццы?',44:'Моё имя — ПАССАЖИР.',45:'Не отвечаешь своему ебырю? Как так?',46:'Тебе звонят, тебе, блять, лень взять трубку?',
+ 47:'Я слышу твой мобильник.',48:'Тише! Убери нахуй нож!',49:'Ты что, ебнулся? Ладно, в другой раз тебя ебну!!',50:'Ладно, Алексей, я ухожу, мудила толстый.',51:'Ты псих, ты псих, Плужников! А ещё еблантяй!',
+ 53:'Я ещё вернусь по твои криветки и твой жалкий…',54:'Не выключай запись, Лёха, будем щас снимать…',55:'Алексей, кому нахуй нужна твоя партнёрка…',56:'Сбрей свою обоссаную бороду, моя получше.',
+ 57:'У тебя не кудри, у тебя мои лобковые волосы…',58:'Я гораздо лучше вёл твой тик-ток.',59:'Игроки, я не верну больше вам этого ведущего…'};
+const VCAT={enter:[7,8,10,4,44],patrol:[2,3,5,9,11,12,13,14,15,16,17,18,19,20,55,56,57,58,59,44,4],spot:[21,22,23,24],lost:[25,26,29],call:[27],up:[28,30,31,32],
+ ask:[33,6],knock:[35,1],warn:[34],hello:[36],opis:[37],bye:[38],caught:[39,40,41],locker:[21,24],trap:[39,27,21],phone:[43,42,47,45],phoneLock:[46],
+ knife1:[48,49],knife2:[50,51],leave:[53],tape:[54]};
+const VMAP={};
+function vmap(cat,lines){for(const l of lines)VMAP[l]=cat;}
+vmap('enter',L_ENTER);vmap('patrol',L_PATROL);vmap('spot',L_SPOT);vmap('lost',L_LOST);vmap('up',L_UP);
+vmap('spot',['Алексей?.. Вот ты где.','Не убегай, Лёша. Долг всё равно никуда не денется.']);vmap('call',['Лёша?..']);
+vmap('ask',['Плужников здесь живёт? Коллекторская служба.']);vmap('knock',['Плужников! Я знаю, что ты дома. Открывай.']);vmap('warn',['Последний раз говорю, Лёша. Ломаю дверь.']);
+vmap('hello',['Ну здравствуй, Лёша.']);vmap('opis',['Это описываем. И это. Компьютер — тоже.']);vmap('bye',['Всего доброго, Алексей. До следующего месяца.']);
+vmap('caught',['Попался, Лёша.','Вот и всё, Алексей.','Проценты, Лёша.']);vmap('locker',['Я слышу, как ты дышишь, Лёша.','Попался.']);
+vmap('trap',['Попался, Лёша?','Дзынь-дзынь. Я иду.','Слышу-слышу.']);vmap('phone',['Кто тебе звонит, Лёша?','Возьми трубку, Алексей.','Я слышу твой телефон.','Не отвечаешь девушке? Невежливо.']);
+vmap('phoneLock',['Тебе звонят, Лёша. Возьми трубку.']);vmap('knife1',['Тише, тише. Убери нож, Лёша.','Ты что, совсем?.. Хорошо. Хорошо, я ухожу.','Ладно. Поговорим в другой раз.']);
+vmap('knife2',['Ладно, Лёша. Ладно. Я ухожу. Насовсем.','Псих. Ты псих, Плужников.']);vmap('leave',['Я ещё вернусь.']);vmap('tape',['Не выключай запись, Лёша.']);
+const VLAST={};let vCur=null;const VAUD={};
+function vAudio(n){let a=VAUD[n];if(!a){a=new Audio('assets/voice/v'+String(n).padStart(2,'0')+'.mp3');a.preload='auto';VAUD[n]=a;}return a;}
+function voicePreload(){for(const k in VCLIP)vAudio(+k);}
+function stopVoice(){if(vCur){try{vCur.pause();vCur.currentTime=0;}catch(e){}vCur=null;}}
+function playVoice(text,vol){const cat=VMAP[text];if(!cat)return null;const L=VCAT[cat];let n;do{n=L[R()*L.length|0];}while(L.length>1&&n===VLAST[cat]);VLAST[cat]=n;
+  const a=vAudio(n);if(a.error)return null;stopVoice();try{a.currentTime=0;a.volume=clamp(vol*(pl.hidden?.75:1),.06,1);a.playbackRate=1;const p=a.play();if(p&&p.catch)p.catch(()=>{});vCur=a;}catch(e){return null;}
+  return VCLIP[n];}
+const ttsCancel=window.speechSynthesis?speechSynthesis.cancel.bind(speechSynthesis):()=>{};
+try{if(window.speechSynthesis)speechSynthesis.cancel=()=>{ttsCancel();stopVoice();};}catch(e){}
 function say(text,vol=1,who='coll'){
+  if(who==='coll'){const vtx=playVoice(text,clamp(vol,.15,1));if(vtx){sub(vtx,who);SFX.demon(1.4,clamp(vol,.15,1)*.35);glitch=Math.max(glitch,.5*vol);ttsCancel();return;}}
   sub(text,who);
   if(who!=='coll')return;
   SFX.demon(Math.max(1.2,text.length*.085),clamp(vol,.15,1));glitch=Math.max(glitch,.5*vol);
@@ -1620,7 +1657,7 @@ function frame(now){
   drawHUD(t);requestAnimationFrame(frame);
 }
 function nextIntro(){introStage++;stT=0;SFX.stat(.3);if(introStage>=INTRO.length)startGame('flat');}
-function startGame(lv){timers=[];SECRETS={};flatBonus=false;resetFQ();endKind='good';knifeScares=0;emptyFlat=false;if(lv!=='base')flatRes=null;else if(flatRes&&flatRes.all)flatBonus=true;CHAT.forEach(m=>m.played=0);ALT_MSG=null;if(lv==='base')startBase();else startFlat();state='play';stT=0;lock();}
+function startGame(lv){voicePreload();timers=[];SECRETS={};flatBonus=false;resetFQ();endKind='good';knifeScares=0;emptyFlat=false;if(lv!=='base')flatRes=null;else if(flatRes&&flatRes.all)flatBonus=true;CHAT.forEach(m=>m.played=0);ALT_MSG=null;if(lv==='base')startBase();else startFlat();state='play';stT=0;lock();}
 function lock(){mouseAcc=0;try{if(!game.requestPointerLock)return;let r;try{r=game.requestPointerLock({unadjustedMovement:true});}catch(_){r=null;}
   if(r&&r.catch)r.catch(()=>{try{const r2=game.requestPointerLock();if(r2&&r2.catch)r2.catch(()=>{});}catch(_){}});else if(!r)game.requestPointerLock();}catch(e){}}
 
